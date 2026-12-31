@@ -34,10 +34,42 @@ a{color:#d4af37}
 .cat{color:#d4af37;font-size:12px}
 """
 
+    private const val PWA_HEAD = """
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0e0e10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Roa Server">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+"""
+
+    fun manifest(): String = """{
+  "name": "Roa Server",
+  "short_name": "Roa Server",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e0e10",
+  "theme_color": "#0e0e10",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}"""
+
+    fun iconSvg(): String = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#0e0e10"/>
+<circle cx="256" cy="256" r="220" fill="none" stroke="#d4af37" stroke-width="18"/>
+<text x="256" y="350" font-family="Arial,sans-serif" font-size="300" font-weight="bold"
+ fill="#d4af37" text-anchor="middle">R</text></svg>"""
+
     fun login(error: String?): String = """<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roa Server</title><style>$CSS</style></head><body>
+<title>Roa Server</title>$PWA_HEAD<style>$CSS</style></head><body>
 <header><h1>ROA SERVER</h1><div class="sub">Tu servidor personal</div></header>
 <main style="max-width:380px">
 ${if (error != null) "<p class=\"err\">$error</p>" else ""}
@@ -49,7 +81,7 @@ ${if (error != null) "<p class=\"err\">$error</p>" else ""}
     fun panel(): String = """<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roa Server</title><style>$CSS</style></head><body>
+<title>Roa Server</title>$PWA_HEAD<style>$CSS</style></head><body>
 <header><h1>ROA SERVER</h1><div class="sub" id="dir">Panel completo</div></header>
 <main>
 <h2>Estado en vivo</h2>
@@ -58,6 +90,22 @@ ${if (error != null) "<p class=\"err\">$error</p>" else ""}
 <div class="card"><span>Espacio libre</span><b id="alm">-</b></div>
 <div class="card"><span>RAM libre</span><b id="ram">-</b></div>
 <div class="card"><span>Corriendo</span><b id="up">-</b></div>
+</div>
+
+<h2>Acceso fijo en tu iPhone</h2>
+<div class="card">
+<p style="margin-top:0">La direccion del Wi-Fi puede cambiar, pero tu direccion
+remota de <b>Tailscale no cambia</b>. Guardala como icono y entras de un toque,
+sin escribir IP:</p>
+<ol style="color:#ccc;line-height:1.7;padding-left:22px">
+<li>Prende <b>Tailscale</b> en este telefono y en tu iPhone, con la misma cuenta.</li>
+<li>En Safari del iPhone abre <b>una sola vez</b> tu direccion remota
+(la que dice Remoto en la app, empieza en 100).</li>
+<li>Toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>.</li>
+<li>Dejale el nombre <b>Roa Server</b> y toca <b>Agregar</b>.</li>
+</ol>
+<p style="color:#999;margin-bottom:0">De ahi en adelante tocas el icono Roa Server
+en tu iPhone, pones tu clave y entras desde cualquier parte.</p>
 </div>
 
 <h2>Modulos</h2>
@@ -87,15 +135,23 @@ document.getElementById('mods').innerHTML=mods.map(m=>
  (m[2]?'<span class="tag">activo</span>'+(m[3]?' <a class="btn" href="'+m[3]+'">Abrir</a>':'')
       :'<span class="tag soon">proximamente</span>')+'</div>').join('');
 const gb=n=>(n/1073741824).toFixed(1)+' GB';
+async function fetchJson(url,ms){
+ const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms||8000);
+ try{const r=await fetch(url,{signal:ctl.signal});return await r.json()}
+ finally{clearTimeout(t)}
+}
+let estadoEnCurso=false;
 async function estado(){
- try{const s=await (await fetch('/api/status')).json();
+ if(estadoEnCurso)return;estadoEnCurso=true;
+ try{const s=await fetchJson('/api/status',8000);
   bat.textContent=s.bateria+'%'+(s.cargando?' cargando':'');
   alm.textContent=gb(s.almacenLibre)+' / '+gb(s.almacenTotal);
   ram.textContent=gb(s.ramLibre)+' / '+gb(s.ramTotal);
   const h=Math.floor(s.uptimeSeg/3600),m=Math.floor(s.uptimeSeg%3600/60);
   up.textContent=h+'h '+m+'m';
-  dir.textContent='http://'+s.ip+':'+s.puerto;
- }catch(e){}
+  dir.textContent='http://'+location.host;
+ }catch(e){dir.textContent='Reconectando con tu servidor...'}
+ finally{estadoEnCurso=false}
 }
 let filtro='Todos',todosArchivos=[];
 const cats=['Todos','Imagenes','Videos','Audios','Documentos','Otros'];
@@ -113,8 +169,9 @@ function pintar(){
 }
 function filtrar(c){filtro=c;pintar()}
 async function archivos(){
- const d=await (await fetch('/api/files')).json();
- todosArchivos=d.archivos;pintar();
+ try{const d=await fetchJson('/api/files',10000);
+  todosArchivos=d.archivos;pintar();
+ }catch(e){lista.innerHTML='<p style="color:#ff8a8a">No se pudo cargar la lista. Toca de nuevo en un momento.</p>'}
 }
 function subir(){
  const f=document.getElementById('file').files[0];

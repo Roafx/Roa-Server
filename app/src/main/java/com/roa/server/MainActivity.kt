@@ -2,6 +2,9 @@ package com.roa.server
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -84,7 +87,7 @@ class MainActivity : Activity() {
         toggle = Button(this).apply {
             textSize = 18f; setTextColor(th.onAccent); setBackgroundColor(th.accent)
             setOnClickListener {
-                if (Prefs.isRunning(this@MainActivity)) {
+                if (ServerService.active) {
                     startService(Intent(this@MainActivity, ServerService::class.java)
                         .setAction(ServerService.ACTION_STOP))
                 } else {
@@ -112,7 +115,7 @@ class MainActivity : Activity() {
     override fun onResume() { super.onResume(); if (::status.isInitialized) refresh() }
 
     private fun refresh() {
-        val run = Prefs.isRunning(this)
+        val run = ServerService.active
         status.text = if (run) {
             val ts = Prefs.tailscaleIp()
             val remote = if (ts != null)
@@ -123,6 +126,12 @@ class MainActivity : Activity() {
                       else t("PRENDER SERVIDOR", "START SERVER")
     }
     private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_LONG).show()
+
+    private fun copyAddr(addr: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Roa Server", addr))
+        toast(t("Direccion copiada: ", "Address copied: ") + addr)
+    }
 
     private fun showSettings() {
         val box = LinearLayout(this).apply {
@@ -162,13 +171,21 @@ class MainActivity : Activity() {
                      "1) Instala Tailscale en este telefono y en tu iPhone o Mac. " +
                      "2) Entra con la misma cuenta en los dos. " +
                      "3) Prende Tailscale en los dos y deja este telefono con internet. " +
-                     "4) Abre tu direccion remota en el navegador y pon la clave del panel.",
+                     "4) Abre tu direccion remota en el navegador y pon la clave del panel. " +
+                     "Esa direccion de Tailscale NO cambia, aunque cambie la del Wi-Fi. " +
+                     "En tu iPhone, en Safari, toca Compartir > Agregar a pantalla de " +
+                     "inicio y dejala como icono Roa Server: de ahi entras de un toque, " +
+                     "sin escribir IP.",
                      "With Tailscale (free) you reach your server from anywhere " +
                      "in the world, without opening ports to the internet. Steps: " +
                      "1) Install Tailscale on this phone and on your iPhone or Mac. " +
                      "2) Sign in with the same account on both. " +
                      "3) Turn Tailscale on on both and keep this phone online. " +
-                     "4) Open your remote address in the browser and enter the panel password.")
+                     "4) Open your remote address in the browser and enter the panel password. " +
+                     "That Tailscale address does NOT change, even if the Wi-Fi one does. " +
+                     "On your iPhone, in Safari, tap Share > Add to Home Screen and keep " +
+                     "it as the Roa Server icon: from then on one tap gets you in, " +
+                     "no typing an IP.")
             textSize = 14f; setPadding(0, 0, 0, 8)
         })
         val remoteAddr = TextView(this).apply {
@@ -191,11 +208,24 @@ class MainActivity : Activity() {
             setOnClickListener { showRemote(); refresh() }
         }, LinearLayout.LayoutParams(-1, -2))
         box.addView(Button(this).apply {
+            text = t("COPIAR DIRECCION REMOTA (FIJA)", "COPY REMOTE ADDRESS (FIXED)")
+            setOnClickListener {
+                val ts = Prefs.tailscaleIp()
+                if (ts != null) copyAddr("http://$ts:${Prefs.PORT}")
+                else toast(t("Prende Tailscale en este telefono primero",
+                             "Turn Tailscale on on this phone first"))
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
+        box.addView(Button(this).apply {
+            text = t("COPIAR DIRECCION LOCAL (WI-FI)", "COPY LOCAL ADDRESS (WI-FI)")
+            setOnClickListener { copyAddr("http://${Prefs.localIp()}:${Prefs.PORT}") }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
+        box.addView(Button(this).apply {
             text = t("ABRIR / INSTALAR TAILSCALE", "OPEN / INSTALL TAILSCALE")
             setOnClickListener { openTailscale() }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
         box.addView(TextView(this).apply {
-            text = t("Version actual: 1.3", "Current version: 1.3")
+            text = t("Version actual: 1.4", "Current version: 1.4")
             textSize = 13f; setPadding(0, 16, 0, 0)
         })
         AlertDialog.Builder(this)

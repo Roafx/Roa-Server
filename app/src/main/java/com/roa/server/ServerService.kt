@@ -7,7 +7,12 @@ import android.os.*
 import java.io.File
 
 class ServerService : Service() {
-    companion object { const val ACTION_STOP = "com.roa.server.STOP" }
+    companion object {
+        const val ACTION_STOP = "com.roa.server.STOP"
+        // Estado real en este proceso: si Android mato la app, esto vuelve
+        // a false aunque el ajuste guardado diga otra cosa.
+        @Volatile var active = false
+    }
     private var server: HttpServer? = null
     private var wake: PowerManager.WakeLock? = null
 
@@ -18,20 +23,32 @@ class ServerService : Service() {
             stopServer(); stopForeground(true); stopSelf(); return START_NOT_STICKY
         }
         ensureWww()
-        if (server == null) {
-            server = HttpServer(this, Prefs.PORT).also { it.start() }
-            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-            wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "roa:server")
-                .apply { setReferenceCounted(false); acquire() }
-        }
-        Prefs.setRunning(this, true)
+        // Foreground primero: si el bind falla, Android no mata el proceso
+        // por tardar en pasar a primer plano.
         startForeground(1, notification())
+        try {
+            if (server?.isRunning() != true) {
+                try { server?.stop() } catch (_: Exception) {}
+                server = HttpServer(this, Prefs.PORT).also { it.start() }
+                if (wake?.isHeld != true) {
+                    val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                    wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "roa:server")
+                        .apply { setReferenceCounted(false); acquire() }
+                }
+            }
+        } catch (_: Exception) {
+            stopServer(); stopForeground(true); stopSelf()
+            return START_NOT_STICKY
+        }
+        active = true
+        Prefs.setRunning(this, true)
         return START_STICKY
     }
 
     override fun onDestroy() { stopServer(); super.onDestroy() }
 
     private fun stopServer() {
+        active = false
         server?.stop(); server = null
         try { wake?.release() } catch (_: Exception) {}
         wake = null

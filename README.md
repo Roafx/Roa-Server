@@ -57,6 +57,28 @@ aparatos; nadie mas ve tu panel.
 Si la direccion remota no se detecta: confirma que Tailscale esta
 prendido en el Note y vuelve a tocar **VER MI DIRECCION REMOTA**.
 
+## Acceso fijo con icono en el iPhone (v1.4)
+
+La direccion del Wi-Fi puede cambiar cuando el telefono se reconecta,
+pero **la direccion remota de Tailscale no cambia**. Guardala como icono
+y entras de un toque, sin escribir IP cada vez:
+
+1. Prende Tailscale en el Note y en tu iPhone, con la misma cuenta, y
+   deja el servidor prendido.
+2. En Ajustes de Roa Server dale **COPIAR DIRECCION REMOTA (FIJA)** si
+   quieres pegarla en otro aparato.
+3. En Safari del iPhone abre esa direccion remota **una sola vez** y
+   entra con tu clave.
+4. Toca **Compartir** > **Agregar a pantalla de inicio**, dejale el
+   nombre **Roa Server** y toca **Agregar**.
+5. De ahi en adelante tocas el icono **Roa Server** en tu iPhone,
+   pones tu clave y entras desde cualquier parte.
+
+La v1.4 tambien endurece el servidor: conexiones concurrentes con pool
+acotado y timeouts cortos (las conexiones vacias de Safari ya no lo
+dejan cargando), descargas en streaming sin cargar el archivo entero en
+memoria, y el panel se reconecta solo si una consulta tarda.
+
 ## Seguridad, claro y sin cuento
 
 - El panel va por **HTTP local sin cifrar**. Usalo solo en tu Wi-Fi de confianza.

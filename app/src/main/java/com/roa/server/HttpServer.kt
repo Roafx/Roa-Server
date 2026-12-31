@@ -7,47 +7,76 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.StatFs
 import android.os.SystemClock
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.*
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
 import java.security.SecureRandom
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** Servidor HTTP propio en sockets crudos. Sin dependencias externas. */
 class HttpServer(private val ctx: Context, private val port: Int) {
     @Volatile private var alive = false
-    private var socket: ServerSocket? = null
-    private val pool = Executors.newCachedThreadPool()
+    @Volatile private var socket: ServerSocket? = null
+    private var acceptThread: Thread? = null
+    // Pool acotado: Safari abre conexiones especulativas vacias; con un pool
+    // sin limite esas conexiones colgadas acumulaban hilos y el panel se
+    // quedaba cargando. Aqui cada conexion tiene timeout corto y el exceso
+    // se rechaza sin tumbar el servidor.
+    private val pool = ThreadPoolExecutor(
+        4, 16, 30, TimeUnit.SECONDS, ArrayBlockingQueue(64))
     private val sessions = ConcurrentHashMap.newKeySet<String>()
     private val startedAt = SystemClock.elapsedRealtime()
 
+    fun isRunning(): Boolean = alive && socket?.isClosed == false
+
     fun start() {
+        if (isRunning()) return
+        // Bind sincrono con reuseAddress: si el puerto esta ocupado el error
+        // se sabe aqui y no queda un servidor "corriendo" fantasma.
+        val ss = ServerSocket()
+        ss.reuseAddress = true
+        ss.bind(InetSocketAddress(port), 128)
+        socket = ss
         alive = true
-        pool.execute {
-            try {
-                socket = ServerSocket(port)
-                while (alive) {
-                    val client = try { socket?.accept() } catch (_: Exception) { break }
-                    if (client != null) pool.execute { handle(client) }
+        acceptThread = Thread {
+            while (alive) {
+                val client = try { ss.accept() } catch (_: Exception) { break }
+                try {
+                    pool.execute { handle(client) }
+                } catch (_: RejectedExecutionException) {
+                    try { client.close() } catch (_: Exception) {}
                 }
-            } catch (_: Exception) {}
-        }
+            }
+        }.apply { isDaemon = true; name = "roa-server-accept"; start() }
     }
 
     fun stop() {
         alive = false
         try { socket?.close() } catch (_: Exception) {}
+        socket = null
         pool.shutdownNow()
     }
 
     private fun handle(client: Socket) {
         try {
-            client.soTimeout = 15000
+            client.tcpNoDelay = true
+            client.keepAlive = false
+            // Timeout corto pa' la cabecera: una conexion vacia/especulativa
+            // de Safari no puede quedarse con un hilo 15 segundos.
+            client.soTimeout = 8000
             val input = BufferedInputStream(client.getInputStream())
             val head = readHead(input) ?: return
             val lines = head.split("\r\n")
@@ -63,9 +92,26 @@ class HttpServer(private val ctx: Context, private val port: Int) {
                     l.substring(i + 1).trim()
             }
             val len = headers["content-length"]?.toIntOrNull() ?: 0
-            val body = if (len > 0) readN(input, minOf(len, 60_000_000)) else ByteArray(0)
             val out = BufferedOutputStream(client.getOutputStream())
-            route(method, path, headers, body, out)
+            // 60 MB de archivo en base64 son ~80 MB de cuerpo JSON.
+            if (len > 85_000_000) {
+                sendText(out, 413, "Archivo demasiado grande (maximo 60 MB)")
+                out.flush(); return
+            }
+            if (headers["expect"]?.contains("100-continue", true) == true) {
+                out.write("HTTP/1.1 100 Continue\r\n\r\n".toByteArray())
+                out.flush()
+            }
+            // Subir un archivo grande si puede tardar: timeout largo solo
+            // pa' el cuerpo, no pa' conexiones vacias.
+            if (len > 0) client.soTimeout = 120000
+            val body = if (len > 0) readN(input, len) else ByteArray(0)
+            if (len > 0 && body.size < len) return
+            try {
+                route(method, path, headers, body, out)
+            } catch (_: Exception) {
+                try { sendText(out, 500, "Error del servidor") } catch (_: Exception) {}
+            }
             out.flush()
         } catch (_: Exception) {
         } finally { try { client.close() } catch (_: Exception) {} }
@@ -123,6 +169,14 @@ class HttpServer(private val ctx: Context, private val port: Int) {
                     ?.substring(4)?.let { sessions.remove(it) }
                 redirect(out, "/", "Set-Cookie: roa=; Path=/; Max-Age=0")
             }
+            path == "/health" -> sendText(out, 200, "ok")
+            path == "/manifest.json" -> sendBytes(out, 200,
+                "application/manifest+json", Dashboard.manifest().toByteArray(Charsets.UTF_8), null)
+            path == "/icon.svg" -> sendBytes(out, 200, "image/svg+xml",
+                Dashboard.iconSvg().toByteArray(Charsets.UTF_8), null)
+            path == "/apple-touch-icon.png" || path == "/icon-192.png" ||
+                path == "/icon-512.png" ->
+                sendBytes(out, 200, "image/png", iconPng(), null)
             path.startsWith("/site") -> serveSite(path, out)
             !authed(headers) -> sendHtml(out, 200, Dashboard.login(null))
             path == "/" -> sendHtml(out, 200, Dashboard.panel())
@@ -230,7 +284,7 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         val rel = headers["x-roa-file"] ?: ""
         val f = archivoSeguro(rel)
         if (f == null || !f.isFile) { sendText(out, 404, "No encontrado"); return }
-        sendBytes(out, 200, mime(f.name), f.readBytes(),
+        sendFile(out, mime(f.name), f,
             "Content-Disposition: attachment; filename=\"${f.name}\"")
     }
 
@@ -243,7 +297,7 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         if (!f.canonicalPath.startsWith(www.canonicalPath) || !f.isFile) {
             sendText(out, 404, "No encontrado"); return
         }
-        sendBytes(out, 200, mime(f.name), f.readBytes(), null)
+        sendFile(out, mime(f.name), f, null)
     }
 
     private fun mime(name: String) = when (name.substringAfterLast('.', "").lowercase()) {
@@ -253,6 +307,45 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         "gif" -> "image/gif"; "svg" -> "image/svg+xml"; "webp" -> "image/webp"
         "mp4" -> "video/mp4"; "mp3" -> "audio/mpeg"; "pdf" -> "application/pdf"
         "txt" -> "text/plain; charset=utf-8"; else -> "application/octet-stream"
+    }
+
+    @Volatile private var iconCache: ByteArray? = null
+    // Icono negro/dorado pa' la pantalla de inicio del iPhone, dibujado
+    // en el telefono (sin archivos binarios en el repo).
+    private fun iconPng(): ByteArray {
+        iconCache?.let { return it }
+        val size = 512
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(Color.parseColor("#0E0E10"))
+        val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#D4AF37"); style = Paint.Style.STROKE
+            strokeWidth = 18f
+        }
+        c.drawCircle(size / 2f, size / 2f, size / 2f - 36f, gold)
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#D4AF37"); textSize = 300f
+            textAlign = Paint.Align.CENTER; isFakeBoldText = true
+        }
+        val y = size / 2f - (text.descent() + text.ascent()) / 2f
+        c.drawText("R", size / 2f, y, text)
+        val bytes = ByteArrayOutputStream().also {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }.toByteArray()
+        bmp.recycle()
+        iconCache = bytes
+        return bytes
+    }
+
+    // Descarga en streaming: un video grande no se carga entero en RAM.
+    private fun sendFile(out: OutputStream, type: String, f: File, extra: String?) {
+        val head = StringBuilder("HTTP/1.1 200 OK\r\n")
+            .append("Content-Type: $type\r\nContent-Length: ${f.length()}\r\n")
+            .append("Cache-Control: no-store\r\nConnection: close\r\n")
+        if (extra != null) head.append(extra).append("\r\n")
+        head.append("\r\n")
+        out.write(head.toString().toByteArray())
+        f.inputStream().use { it.copyTo(out, 65536) }
     }
 
     private fun sendHtml(out: OutputStream, code: Int, html: String) =
@@ -269,7 +362,10 @@ class HttpServer(private val ctx: Context, private val port: Int) {
 
     private fun sendBytes(out: OutputStream, code: Int, type: String,
                           data: ByteArray, extra: String?) {
-        val reason = when (code) { 200 -> "OK"; 401 -> "Unauthorized"; else -> "Not Found" }
+        val reason = when (code) {
+            200 -> "OK"; 401 -> "Unauthorized"; 413 -> "Payload Too Large"
+            500 -> "Internal Server Error"; else -> "Not Found"
+        }
         val head = StringBuilder("HTTP/1.1 $code $reason\r\n")
             .append("Content-Type: $type\r\nContent-Length: ${data.size}\r\n")
             .append("Cache-Control: no-store\r\nConnection: close\r\n")

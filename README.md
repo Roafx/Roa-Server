@@ -135,3 +135,8 @@ navegador, que traduce el panel, las ventanas, los modulos, Archivos y las
 indicaciones. **Modulos activos** abre su ventana con todo lo que ya
 funciona y acciones reales (Panel, Web, Archivos, Estado, Ajustes);
 Jellyfin, Home Assistant e IA local siguen marcados proximamente.
+La actualizacion es dentro de la app: POKEHOME chequea sola al abrir y al
+entrar a Ajustes, avisa si hay version nueva y el boton
+**BUSCAR / INSTALAR ACTUALIZACION** descarga con progreso y abre el
+instalador, con reintentos y ruta alterna si la API de GitHub falla.
+Nada de buscar links a mano.

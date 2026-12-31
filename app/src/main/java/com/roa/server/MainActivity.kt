@@ -17,12 +17,22 @@ import android.text.InputType
 import android.view.Gravity
 import android.widget.*
 import java.io.File
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.net.HttpURLConnection
 import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var toggle: Button
+    private var updateChecking = false
+    private var updateDownloading = false
+    private var latestVersion = -1
+    private var latestApkUrl: String? = null
+    private var autoPromptShown = false
+    private var updateStatusView: TextView? = null
+    private var updateButton: Button? = null
     private val en get() = Prefs.lang(this) == "en"
     private fun t(es: String, enS: String) = if (en) enS else es
 
@@ -128,6 +138,8 @@ class MainActivity : Activity() {
         })
         setContentView(ScrollView(this).apply { addView(root) })
         refresh()
+        // Chequeo automatico al abrir: silencioso si no hay nada nuevo.
+        checkUpdate(manual = false)
     }
 
     override fun onResume() { super.onResume(); if (::status.isInitialized) refresh() }
@@ -177,10 +189,16 @@ class MainActivity : Activity() {
         box.addView(choice("English", en) { Prefs.setLang(this, "en"); recreate() },
             LinearLayout.LayoutParams(-1, -2))
         box.addView(label(t("Actualizacion", "Update")))
-        box.addView(Button(this).apply {
+        updateStatusView = TextView(this).apply {
+            text = t("Buscando actualizacion...", "Checking for update...")
+            textSize = 14f; setPadding(0, 0, 0, 8)
+        }
+        box.addView(updateStatusView)
+        updateButton = Button(this).apply {
             text = t("BUSCAR ACTUALIZACION", "CHECK FOR UPDATE")
-            setOnClickListener { checkUpdate() }
-        }, LinearLayout.LayoutParams(-1, -2))
+            setOnClickListener { onUpdateButton() }
+        }
+        box.addView(updateButton, LinearLayout.LayoutParams(-1, -2))
         box.addView(label(t("Como entrar desde cualquier lugar",
                             "How to get in from anywhere")))
         box.addView(TextView(this).apply {
@@ -247,6 +265,8 @@ class MainActivity : Activity() {
             .setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton(t("Cerrar", "Close"), null)
             .show()
+        // Chequeo automatico tambien al abrir Ajustes.
+        checkUpdate(manual = false)
     }
 
     private fun openTailscale() {
@@ -265,40 +285,224 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun checkUpdate() {
-        toast(t("Buscando actualizacion...", "Checking for update..."))
+    private fun currentVersion(): Int =
+        packageManager.getPackageInfo(packageName, 0).versionCode
+
+    private fun setUpdateStatus(msg: String) {
+        runOnUiThread {
+            updateStatusView?.text = msg
+            updateButton?.isEnabled = !updateChecking && !updateDownloading
+            updateButton?.text = when {
+                updateChecking -> t("BUSCANDO...", "CHECKING...")
+                updateDownloading -> t("DESCARGANDO...", "DOWNLOADING...")
+                latestVersion > currentVersion() ->
+                    t("INSTALAR ACTUALIZACION v$latestVersion",
+                      "INSTALL UPDATE v$latestVersion")
+                else -> t("BUSCAR ACTUALIZACION", "CHECK FOR UPDATE")
+            }
+        }
+    }
+
+    private fun onUpdateButton() {
+        if (latestVersion > currentVersion() && latestApkUrl != null) downloadUpdate()
+        else checkUpdate(manual = true)
+    }
+
+    /** Chequeo con reintentos: API de GitHub y, si falla, redirect de releases. */
+    private fun checkUpdate(manual: Boolean) {
+        if (updateChecking || updateDownloading) return
+        updateChecking = true
+        setUpdateStatus(t("Buscando actualizacion...", "Checking for update..."))
+        if (manual) toast(t("Buscando actualizacion...", "Checking for update..."))
         Thread {
-            try {
-                val conn = URL("https://api.github.com/repos/Roafx/Roa-Server/releases/latest")
-                    .openConnection() as HttpURLConnection
-                conn.setRequestProperty("Accept", "application/vnd.github+json")
-                conn.setRequestProperty("User-Agent", "POKEHOME")
-                conn.connectTimeout = 15000; conn.readTimeout = 15000
-                val body = conn.inputStream.bufferedReader().readText()
-                val tag = Regex("\"tag_name\"\\s*:\\s*\"v(\\d+)\"")
-                    .find(body)?.groupValues?.get(1)?.toIntOrNull() ?: -1
-                val current = packageManager.getPackageInfo(packageName, 0).versionCode
-                if (tag <= current) {
-                    runOnUiThread { toast(t("Ya tienes la ultima version",
-                                            "You're up to date")) }
-                    return@Thread
+            var lastError: Exception? = null
+            var found: Pair<Int, String>? = null
+            for (attempt in 1..3) {
+                try { found = fetchLatestFromApi(); break }
+                catch (e: Exception) {
+                    lastError = e
+                    try { found = fetchLatestFromRedirect(); break }
+                    catch (e2: Exception) { lastError = e2 }
                 }
-                val url = Regex("\"browser_download_url\"\\s*:\\s*\"([^\"]*roa-server\\.apk)\"")
-                    .find(body)?.groupValues?.get(1)
-                    ?: throw Exception("sin apk")
-                runOnUiThread { toast(t("Descargando actualizacion...",
-                                        "Downloading update...")) }
-                val out = File(cacheDir, "roa-server.apk")
-                val dl = URL(url).openConnection() as HttpURLConnection
-                dl.setRequestProperty("User-Agent", "POKEHOME")
-                dl.connectTimeout = 15000; dl.readTimeout = 60000
-                dl.inputStream.use { input ->
-                    out.outputStream().use { input.copyTo(it) }
+                if (attempt < 3) try { Thread.sleep(1200L * attempt) } catch (_: Exception) {}
+            }
+            updateChecking = false
+            if (found == null) {
+                val msg = errorMessage(lastError)
+                setUpdateStatus(msg)
+                if (manual) runOnUiThread { toast(msg) }
+                return@Thread
+            }
+            latestVersion = found.first
+            latestApkUrl = found.second
+            val current = currentVersion()
+            if (latestVersion <= current) {
+                setUpdateStatus(t("Ya tienes la ultima version (v$current).",
+                                  "You're up to date (v$current)."))
+                if (manual) runOnUiThread {
+                    toast(t("Ya tienes la ultima version", "You're up to date")) }
+            } else {
+                setUpdateStatus(t("Actualizacion disponible: v$latestVersion. " +
+                                  "Toca INSTALAR ACTUALIZACION.",
+                                  "Update available: v$latestVersion. " +
+                                  "Tap INSTALL UPDATE."))
+                if (manual) downloadUpdate()
+                else if (!autoPromptShown) {
+                    autoPromptShown = true
+                    runOnUiThread { promptInstall() }
                 }
+            }
+        }.start()
+    }
+
+    private fun promptInstall() {
+        if (isFinishing) return
+        AlertDialog.Builder(this)
+            .setTitle(t("Actualizacion disponible", "Update available"))
+            .setMessage(t("Hay una version nueva de POKEHOME (v$latestVersion). " +
+                          "Se descarga e instala desde aqui mismo, sin salir " +
+                          "de la app y sin perder tu clave ni tus archivos.",
+                          "A new POKEHOME version is available (v$latestVersion). " +
+                          "It downloads and installs right here, without leaving " +
+                          "the app and keeping your password and files."))
+            .setPositiveButton(t("INSTALAR AHORA", "INSTALL NOW")) { _, _ -> downloadUpdate() }
+            .setNegativeButton(t("Despues", "Later"), null)
+            .show()
+    }
+
+    private fun openConn(url: String, follow: Boolean = true): HttpURLConnection {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = follow
+        conn.connectTimeout = 10000
+        conn.readTimeout = 20000
+        conn.setRequestProperty("User-Agent", "POKEHOME/${currentVersion()} Android")
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        return conn
+    }
+
+    private fun fetchLatestFromApi(): Pair<Int, String> {
+        val conn = openConn(
+            "https://api.github.com/repos/Roafx/Roa-Server/releases/latest")
+        val code = conn.responseCode
+        if (code != 200) throw IOException("HTTP $code")
+        val body = conn.inputStream.bufferedReader().readText()
+        val tag = Regex("\"tag_name\"\\s*:\\s*\"v(\\d+)\"")
+            .find(body)?.groupValues?.get(1)?.toIntOrNull()
+            ?: throw IOException("sin version")
+        val url = Regex("\"browser_download_url\"\\s*:\\s*\"([^\"]*roa-server\\.apk)\"")
+            .find(body)?.groupValues?.get(1)
+            ?: "https://github.com/Roafx/Roa-Server/releases/download/v$tag/roa-server.apk"
+        return tag to url
+    }
+
+    /** Fallback sin API: el redirect de releases/latest trae la version. */
+    private fun fetchLatestFromRedirect(): Pair<Int, String> {
+        val conn = openConn(
+            "https://github.com/Roafx/Roa-Server/releases/latest", follow = false)
+        val code = conn.responseCode
+        val loc = conn.getHeaderField("Location") ?: ""
+        conn.disconnect()
+        val tag = Regex("/tag/v(\\d+)").find(loc)?.groupValues?.get(1)?.toIntOrNull()
+            ?: throw IOException("HTTP $code sin redirect")
+        return tag to
+            "https://github.com/Roafx/Roa-Server/releases/download/v$tag/roa-server.apk"
+    }
+
+    private fun errorMessage(e: Exception?): String = when {
+        e is UnknownHostException -> t(
+            "Sin internet en este telefono. Revisa el Wi-Fi o los datos y toca BUSCAR ACTUALIZACION otra vez.",
+            "No internet on this phone. Check Wi-Fi or mobile data and tap CHECK FOR UPDATE again.")
+        e is SocketTimeoutException -> t(
+            "La conexion tardo demasiado. Acercate al Wi-Fi y toca BUSCAR ACTUALIZACION otra vez.",
+            "The connection timed out. Move closer to Wi-Fi and tap CHECK FOR UPDATE again.")
+        e?.message?.contains("403") == true || e?.message?.contains("429") == true -> t(
+            "GitHub limito las consultas por un momento. Espera un minuto y toca BUSCAR ACTUALIZACION otra vez.",
+            "GitHub rate-limited checks for a moment. Wait a minute and tap CHECK FOR UPDATE again.")
+        else -> t(
+            "No se pudo comprobar la actualizacion (${e?.message ?: "error"}). Toca BUSCAR ACTUALIZACION para reintentar.",
+            "Could not check for updates (${e?.message ?: "error"}). Tap CHECK FOR UPDATE to retry.")
+    }
+
+    /** Descarga con progreso y reintentos, luego abre el instalador. */
+    private fun downloadUpdate() {
+        val url = latestApkUrl ?: run { checkUpdate(manual = true); return }
+        if (updateDownloading) return
+        updateDownloading = true
+        lateinit var dialog: AlertDialog
+        lateinit var bar: ProgressBar
+        lateinit var label: TextView
+        runOnUiThread {
+            bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+                .apply { max = 100; isIndeterminate = true }
+            label = TextView(this).apply {
+                text = t("Descargando actualizacion v$latestVersion...",
+                         "Downloading update v$latestVersion...")
+                setPadding(0, 24, 0, 0)
+            }
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(64, 32, 64, 16)
+                addView(bar); addView(label)
+            }
+            dialog = AlertDialog.Builder(this)
+                .setTitle("POKEHOME")
+                .setView(box)
+                .setCancelable(false)
+                .show()
+        }
+        setUpdateStatus(t("Descargando actualizacion v$latestVersion...",
+                          "Downloading update v$latestVersion..."))
+        Thread {
+            var lastError: Exception? = null
+            var ok = false
+            for (attempt in 1..3) {
+                try {
+                    val out = File(cacheDir, "roa-server.apk")
+                    val dl = openConn(url)
+                    dl.readTimeout = 60000
+                    val code = dl.responseCode
+                    if (code != 200) throw IOException("HTTP $code")
+                    val total = dl.contentLengthLong
+                    var done = 0L
+                    dl.inputStream.use { input ->
+                        out.outputStream().use { output ->
+                            val buf = ByteArray(64 * 1024)
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                output.write(buf, 0, n); done += n
+                                if (total > 0) {
+                                    val pct = (done * 100 / total).toInt()
+                                    runOnUiThread {
+                                        bar.isIndeterminate = false
+                                        bar.progress = pct
+                                        label.text = t(
+                                            "Descargando actualizacion v$latestVersion... $pct%",
+                                            "Downloading update v$latestVersion... $pct%")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (out.length() < 100000) throw IOException("descarga incompleta")
+                    val magic = out.inputStream().use { it.read() to it.read() }
+                    if (magic.first != 'P'.code || magic.second != 'K'.code)
+                        throw IOException("archivo invalido")
+                    ok = true; break
+                } catch (e: Exception) {
+                    lastError = e
+                    if (attempt < 3) try { Thread.sleep(1500L * attempt) } catch (_: Exception) {}
+                }
+            }
+            updateDownloading = false
+            runOnUiThread { if (::dialog.isInitialized) dialog.dismiss() }
+            if (ok) {
+                setUpdateStatus(t("Descarga lista. Abriendo el instalador...",
+                                  "Download ready. Opening the installer..."))
                 runOnUiThread { installApk() }
-            } catch (e: Exception) {
-                runOnUiThread { toast(t("No se pudo buscar la actualizacion",
-                                        "Could not check for update")) }
+            } else {
+                val msg = errorMessage(lastError)
+                setUpdateStatus(msg)
+                runOnUiThread { toast(msg) }
             }
         }.start()
     }

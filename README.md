@@ -173,3 +173,5 @@ controles de reproduccion y las acciones Descargar, Borrar y cerrar.
 ## Logo fondo negro (v2.2)
 
 El emblema del dragon queda sobre fondo negro completo, sin esquinas blancas, en icono, app, panel y notificacion.
+
+Ajustes por secciones cerradas desplegables con fondo de esferas de energia originales; estado verde corriendo / rojo apagado; sin titulo duplicado bajo el logo.

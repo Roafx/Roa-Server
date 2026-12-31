@@ -8,6 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.drawable.Drawable
+import android.view.View
 import android.util.Base64
 import android.net.Uri
 import android.os.Build
@@ -83,10 +87,6 @@ class MainActivity : Activity() {
             }
         } catch (_: Exception) {}
         root.addView(TextView(this).apply {
-            text = "POKEHOME"; textSize = 34f; setTextColor(th.accent)
-            gravity = Gravity.CENTER
-        })
-        root.addView(TextView(this).apply {
             text = t("Tu servidor personal", "Your personal server"); textSize = 16f
             setTextColor(th.sub); gravity = Gravity.CENTER
             setPadding(0, 8, 0, 48)
@@ -146,6 +146,7 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val run = ServerService.active
+        status.setTextColor(if (run) Color.parseColor("#2ECC71") else Color.parseColor("#E74C3C"))
         status.text = if (run) {
             val ts = Prefs.tailscaleIp()
             val remote = if (ts != null)
@@ -166,42 +167,60 @@ class MainActivity : Activity() {
     private fun showSettings() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(48, 32, 48, 16)
+            background = SphereBackground()
+        }
+        fun section(title: String): LinearLayout {
+            val inner = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; visibility = View.GONE
+                setPadding(24, 8, 24, 24)
+            }
+            val head = Button(this).apply {
+                text = "▸  $title"; setTextColor(Color.parseColor("#D4AF37")); gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                setOnClickListener {
+                    val open = inner.visibility != View.VISIBLE
+                    inner.visibility = if (open) View.VISIBLE else View.GONE
+                    text = (if (open) "▾  " else "▸  ") + title
+                }
+            }
+            box.addView(head, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 })
+            box.addView(inner, LinearLayout.LayoutParams(-1, -2))
+            return inner
         }
         fun label(s: String) = TextView(this).apply {
-            text = s; textSize = 16f; setPadding(0, 24, 0, 8)
+            text = s; textSize = 16f; setTextColor(Color.WHITE); setPadding(0, 24, 0, 8)
         }
         fun choice(s: String, sel: Boolean, fn: () -> Unit) = Button(this).apply {
-            text = (if (sel) "● " else "○ ") + s
+            setTextColor(Color.WHITE); text = (if (sel) "● " else "○ ") + s
             setOnClickListener { fn() }
         }
-        box.addView(label(t("Tema", "Theme")))
+        val secTheme = section(t("Temas", "Themes"))
         val names = listOf(t("Negro / Dorado", "Black / Gold"),
                            t("Azul neon", "Neon blue"),
                            t("Claro", "Light"))
         names.forEachIndexed { i, n ->
-            box.addView(choice(n, Prefs.theme(this) == i) {
+            secTheme.addView(choice(n, Prefs.theme(this) == i) {
                 Prefs.setTheme(this, i); recreate()
             }, LinearLayout.LayoutParams(-1, -2))
         }
-        box.addView(label(t("Idioma", "Language")))
-        box.addView(choice("Español", !en) { Prefs.setLang(this, "es"); recreate() },
+        val secLang = section(t("Idioma", "Language"))
+        secLang.addView(choice("Español", !en) { Prefs.setLang(this, "es"); recreate() },
             LinearLayout.LayoutParams(-1, -2))
-        box.addView(choice("English", en) { Prefs.setLang(this, "en"); recreate() },
+        secLang.addView(choice("English", en) { Prefs.setLang(this, "en"); recreate() },
             LinearLayout.LayoutParams(-1, -2))
-        box.addView(label(t("Actualizacion", "Update")))
+        val secUpdate = section(t("Actualizacion", "Update"))
         updateStatusView = TextView(this).apply {
             text = t("Buscando actualizacion...", "Checking for update...")
-            textSize = 14f; setPadding(0, 0, 0, 8)
+            textSize = 14f; setTextColor(Color.WHITE); setPadding(0, 0, 0, 8)
         }
-        box.addView(updateStatusView)
+        secUpdate.addView(updateStatusView)
         updateButton = Button(this).apply {
-            text = t("BUSCAR ACTUALIZACION", "CHECK FOR UPDATE")
+            setTextColor(Color.WHITE); text = t("BUSCAR ACTUALIZACION", "CHECK FOR UPDATE")
             setOnClickListener { onUpdateButton() }
         }
-        box.addView(updateButton, LinearLayout.LayoutParams(-1, -2))
-        box.addView(label(t("Como entrar desde cualquier lugar",
-                            "How to get in from anywhere")))
-        box.addView(TextView(this).apply {
+        secUpdate.addView(updateButton, LinearLayout.LayoutParams(-1, -2))
+        val secDir = section(t("Direcciones y acceso remoto",
+                            "Addresses and remote access"))
+        secDir.addView(TextView(this).apply {
             text = t("1) Deja este telefono prendido, conectado a internet y con " +
                      "POKEHOME corriendo. 2) En la misma Wi-Fi usa la direccion " +
                      "local de la pantalla principal. 3) Fuera de casa, prende " +
@@ -218,10 +237,10 @@ class MainActivity : Activity() {
                      "That remote address does not change. In Safari, tap Share > " +
                      "Add to Home Screen to create the POKEHOME icon. Do not share " +
                      "your password or address.")
-            textSize = 14f; setPadding(0, 0, 0, 8)
+            textSize = 14f; setTextColor(Color.WHITE); setPadding(0, 0, 0, 8)
         })
         val remoteAddr = TextView(this).apply {
-            textSize = 15f; setPadding(0, 8, 0, 8)
+            textSize = 15f; setTextColor(Color.WHITE); setPadding(0, 8, 0, 8)
         }
         fun showRemote() {
             val ts = Prefs.tailscaleIp()
@@ -234,13 +253,13 @@ class MainActivity : Activity() {
                    "phone and tap the button again.")
         }
         showRemote()
-        box.addView(remoteAddr)
-        box.addView(Button(this).apply {
-            text = t("VER MI DIRECCION REMOTA", "SHOW MY REMOTE ADDRESS")
+        secDir.addView(remoteAddr)
+        secDir.addView(Button(this).apply {
+            setTextColor(Color.WHITE); text = t("VER MI DIRECCION REMOTA", "SHOW MY REMOTE ADDRESS")
             setOnClickListener { showRemote(); refresh() }
         }, LinearLayout.LayoutParams(-1, -2))
-        box.addView(Button(this).apply {
-            text = t("COPIAR DIRECCION REMOTA (FIJA)", "COPY REMOTE ADDRESS (FIXED)")
+        secDir.addView(Button(this).apply {
+            setTextColor(Color.WHITE); text = t("COPIAR DIRECCION REMOTA (FIJA)", "COPY REMOTE ADDRESS (FIXED)")
             setOnClickListener {
                 val ts = Prefs.tailscaleIp()
                 if (ts != null) copyAddr("http://$ts:${Prefs.PORT}")
@@ -248,17 +267,17 @@ class MainActivity : Activity() {
                              "Turn Tailscale on on this phone first"))
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
-        box.addView(Button(this).apply {
-            text = t("COPIAR DIRECCION LOCAL (WI-FI)", "COPY LOCAL ADDRESS (WI-FI)")
+        secDir.addView(Button(this).apply {
+            setTextColor(Color.WHITE); text = t("COPIAR DIRECCION LOCAL (WI-FI)", "COPY LOCAL ADDRESS (WI-FI)")
             setOnClickListener { copyAddr("http://${Prefs.localIp()}:${Prefs.PORT}") }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
-        box.addView(Button(this).apply {
-            text = t("ABRIR / INSTALAR TAILSCALE", "OPEN / INSTALL TAILSCALE")
+        secDir.addView(Button(this).apply {
+            setTextColor(Color.WHITE); text = t("ABRIR / INSTALAR TAILSCALE", "OPEN / INSTALL TAILSCALE")
             setOnClickListener { openTailscale() }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
         box.addView(TextView(this).apply {
             text = t("Version actual: 2.2", "Current version: 2.2")
-            textSize = 13f; setPadding(0, 16, 0, 0)
+            textSize = 13f; setTextColor(Color.LTGRAY); setPadding(0, 16, 0, 0)
         })
         AlertDialog.Builder(this)
             .setTitle("⚙ " + t("Ajustes", "Settings"))
@@ -526,5 +545,32 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             toast(t("No se pudo abrir el instalador", "Could not open installer"))
         }
+    }
+
+    /** Esferas de energia originales (no Pokebolas): circulo, banda diagonal y nucleo. */
+    private class SphereBackground : Drawable() {
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0E0E10") }
+        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 3f; color = Color.argb(70, 212, 175, 55) }
+        private val band = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 5f; color = Color.argb(55, 255, 122, 0) }
+        private val core = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(80, 255, 170, 0) }
+        override fun draw(c: Canvas) {
+            c.drawRect(bounds, fill)
+            val spots = listOf(
+                Triple(0.12f, 0.08f, 70f), Triple(0.88f, 0.16f, 95f),
+                Triple(0.78f, 0.48f, 60f), Triple(0.15f, 0.62f, 85f),
+                Triple(0.55f, 0.82f, 75f), Triple(0.92f, 0.9f, 55f),
+                Triple(0.35f, 0.32f, 42f), Triple(0.05f, 0.92f, 48f))
+            for ((fx, fy, r) in spots) {
+                val x = bounds.width() * fx; val y = bounds.height() * fy
+                c.drawCircle(x, y, r, ring)
+                c.drawLine(x - r * 0.75f, y + r * 0.65f, x + r * 0.75f, y - r * 0.65f, band)
+                c.drawCircle(x, y, r * 0.18f, core)
+            }
+        }
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.OPAQUE
     }
 }

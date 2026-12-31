@@ -162,3 +162,10 @@ Nuevo logo POKEHOME aprobado: dragon de fuego original (sin personajes de
 terceros) con casa-servidor, en el icono de la app, pantalla principal,
 login/panel, iconos PWA/Apple y notificacion. Mismo paquete y repo, pa'
 actualizar encima sin perder clave ni archivos.
+
+
+## Galeria limpia (v2.1)
+
+En Archivos cada tarjeta muestra solo la miniatura y el nombre, sin botones ni menu.
+Al tocar la imagen, video, audio o archivo se abre el visor; dentro estan los
+controles de reproduccion y las acciones Descargar, Borrar y cerrar.

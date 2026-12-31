@@ -64,7 +64,7 @@ a{color:#d4af37}
 .filetools{padding:0 14px}.filetools .tabs{margin:0 0 14px}
 .filelist{padding:0 14px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;width:100%}
 .filelist .empty{grid-column:1/-1}
-.file{display:flex;flex-direction:column;gap:10px;background:#101013;border:1px solid #2a2a30;border-radius:14px;padding:10px;width:100%;overflow:hidden}
+.file{cursor:pointer;display:flex;flex-direction:column;gap:10px;background:#101013;border:1px solid #2a2a30;border-radius:14px;padding:10px;width:100%;overflow:hidden}
 .thumb{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#1a1a1f;border:0;padding:0;cursor:pointer}
 .thumb img,.thumb video{width:100%;height:100%;object-fit:cover;display:block}
 .thumb .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;text-shadow:0 2px 14px rgba(0,0,0,.8);pointer-events:none}
@@ -72,7 +72,6 @@ a{color:#d4af37}
 .thumb .icon b{font-size:26px;letter-spacing:1px}.thumb .icon span{color:#999;font-size:12px;text-transform:uppercase;letter-spacing:1px}
 .filemain{min-width:0}.filename{font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .filemeta{color:#999;font-size:13px;margin-top:5px}.filemeta .cat{font-weight:700}
-.fileactions{display:flex;gap:8px;width:100%;margin-top:auto}.fileactions button{flex:1 1 0;padding:10px 6px}
 .viewer{width:100%;text-align:center}
 .viewer img{max-width:100%;max-height:68dvh;object-fit:contain;border-radius:12px}
 .viewer video{width:100%;max-height:68dvh;border-radius:12px;background:#000}
@@ -382,12 +381,8 @@ function pintar(){
  if(listaError){lista.innerHTML='<div class="empty"><b>'+t().loadErrT+'</b>'+t().loadErrD+'</div>';return}
  const vis=todosArchivos.map((a,i)=>({a,i})).filter(x=>filtro==='Todos'||x.a.categoria===filtro);
  lista.innerHTML=vis.length?vis.map(x=>
-  '<div class="file">'+thumbHtml(x.a,x.i)+
-  '<div class="filemain"><div class="filename">'+esc(x.a.nombre)+'</div>'+
-  '<div class="filemeta"><span class="cat">'+esc(t().cats[x.a.categoria]||x.a.categoria)+'</span> · '+tamano(x.a.tamano)+'</div></div>'+
-  '<div class="fileactions"><button onclick="verArchivo('+x.i+')">'+t().view+'</button>'+
-  '<button class="secondary" onclick="bajar('+x.i+')">'+t().download+'</button>'+
-  '<button class="del" onclick="borrar('+x.i+')">'+t().del+'</button></div></div>').join('')
+  '<div class="file" role="button" tabindex="0" onclick="verArchivo('+x.i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();verArchivo('+x.i+')}" aria-label="'+esc(x.a.nombre)+'">'+thumbHtml(x.a,x.i)+
+  '<div class="filemain"><div class="filename">'+esc(x.a.nombre)+'</div></div></div>').join('')
   :'<div class="empty"><b>'+t().emptyT+'</b>'+t().emptyD+'</div>';
 }
 function ext(a){const n=a.nombre||'';const i=n.lastIndexOf('.');return i<0?'':n.slice(i+1).toLowerCase()}
@@ -411,7 +406,7 @@ function thumbHtml(a,i){
  if(tp==='image')inner='<img loading="lazy" src="'+thumbUrl(a)+'" alt="'+esc(a.nombre)+'" onerror="this.onerror=null;this.src=\''+previewUrl(a)+'\'">';
  else if(tp==='video')inner='<img loading="lazy" src="'+thumbUrl(a)+'" alt="'+esc(a.nombre)+'" onerror="this.outerHTML=\'<span class=&quot;icon&quot;><b>VIDEO</b></span>\'"><span class="play">▶</span>';
  else inner=iconHtml(a);
- return '<button class="thumb" onclick="verArchivo('+i+')" aria-label="'+t().view+' '+esc(a.nombre)+'">'+inner+'</button>';
+ return '<span class="thumb">'+inner+'</span>';
 }
 function verArchivo(i){
  const a=todosArchivos[i];if(!a)return;

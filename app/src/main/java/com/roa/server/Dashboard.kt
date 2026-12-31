@@ -33,6 +33,28 @@ a{color:#d4af37}
 .tab{background:#17171b;color:#ccc;border:1px solid #2a2a30}
 .tab.on{background:#d4af37;color:#000}
 .cat{color:#d4af37;font-size:12px}
+.access{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;background:linear-gradient(135deg,#1d1a10,#17171b);color:#fff;border:1px solid #6b5516;border-radius:18px;padding:20px}
+.access b{color:#d4af37;font-size:21px}.access span{display:block;color:#bbb;font-weight:400;margin-top:5px;line-height:1.45}.access .go{flex:none;background:#d4af37;color:#000;border-radius:999px;padding:10px 15px;font-weight:800}
+.modgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.modcard{width:100%;min-height:132px;text-align:left;background:#17171b;color:#fff;border:1px solid #2a2a30;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:9px}
+.modcard:hover,.access:hover{border-color:#d4af37}.modcard b{font-size:20px;color:#fff}.modcard small{color:#aaa;line-height:1.45;font-weight:400}.modcard .tag{align-self:flex-start;margin-top:auto}
+.modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);padding:18px}
+.modal.open{display:block}.window{max-width:760px;height:100%;margin:0 auto;overflow:auto;background:#111114;border:1px solid #6b5516;border-radius:22px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.65)}
+.winhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid #2a2a30;padding-bottom:16px;margin-bottom:18px}
+.winhead h2{margin:0}.winhead p{color:#aaa;line-height:1.5;margin:7px 0 0}.close{flex:none;width:44px;height:44px;border-radius:50%;font-size:24px;padding:0}
+.winbody{line-height:1.6;color:#ddd}.winbody ol{padding-left:24px}.winbody li{margin:13px 0}.winbody b{color:#fff}
+.safe{margin:18px 0;padding:13px 15px;border:1px solid #6b5516;border-radius:12px;background:#211b08;color:#f3d98b}
+.winactions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.secondary{background:#24242a;color:#fff;border:1px solid #3a3a42}
+.files{padding:0;overflow:hidden}.fileshead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;padding:20px;border-bottom:1px solid #2a2a30}
+.fileshead h3{margin:0;font-size:21px}.fileshead p{color:#999;margin:6px 0 0;line-height:1.45}.count{flex:none;color:#d4af37;font-weight:800}
+.upload{margin:18px;padding:20px;border:1.5px dashed #6b5516;border-radius:16px;background:#14120c;text-align:center}
+.upload label{display:inline-block;background:#d4af37;color:#000;border-radius:10px;padding:11px 18px;font-weight:800;cursor:pointer}
+.upload input{position:absolute;opacity:0;pointer-events:none}.chosen{color:#ccc;margin:13px 0;overflow-wrap:anywhere}.status{min-height:24px;color:#f3d98b;margin-top:12px}
+.filetools{padding:0 18px}.filetools .tabs{margin:0 0 14px}.filelist{padding:0 18px 18px}
+.file{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#101013;border:1px solid #2a2a30;border-radius:14px;padding:14px;margin:10px 0}
+.filemain{min-width:0}.filename{font-weight:700;overflow-wrap:anywhere}.filemeta{color:#999;font-size:13px;margin-top:5px}.filemeta .cat{font-weight:700}
+.fileactions{display:flex;gap:8px;flex:none}.empty{text-align:center;color:#999;border:1px dashed #34343c;border-radius:14px;padding:30px 18px;line-height:1.55}.empty b{color:#ddd;display:block;font-size:17px;margin-bottom:5px}
+@media(max-width:620px){main{padding:16px}.access{align-items:flex-start}.file{align-items:stretch;flex-direction:column}.fileactions button{flex:1}.modal{padding:0}.window{border-radius:0;border:0;padding:18px}.fileshead{flex-direction:column}}
 .guide{line-height:1.55}.guide ol{margin:0;padding-left:24px;color:#ddd}.guide li{margin:12px 0}.guide b{color:#fff}.guide .safe{margin:16px 0 0;padding:12px 14px;border:1px solid #6b5516;border-radius:12px;background:#211b08;color:#f3d98b}
 """
 
@@ -94,45 +116,85 @@ ${if (error != null) "<p class=\"err\">$error</p>" else ""}
 <div class="card"><span>Corriendo</span><b id="up">-</b></div>
 </div>
 
-<h2>Cómo usar POKEHOME</h2>
-<div class="card guide">
-<ol>
-<li><b>Deja el servidor listo.</b> Mantén el teléfono servidor prendido y conectado a internet. Abre <b>POKEHOME</b> y toca <b>PRENDER SERVIDOR</b>.</li>
-<li><b>Entra con tu clave.</b> Usa la clave que tú creaste en la app del teléfono servidor.</li>
-<li><b>Elige la dirección correcta.</b> En la misma Wi-Fi usa la dirección <b>local</b>. Fuera de casa usa la dirección <b>remota</b>, con <b>Tailscale</b> prendido en ambos aparatos y la misma cuenta.</li>
-<li><b>Sube tus archivos.</b> En <b>Archivos</b> puedes subir fotos, videos y documentos. POKEHOME los organiza solo en sus carpetas.</li>
-<li><b>Descarga o borra.</b> Busca el archivo por su carpeta y toca <b>Bajar</b> para guardarlo o <b>Borrar</b> para quitarlo del servidor.</li>
-<li><b>Crea el icono en tu iPhone.</b> Abre POKEHOME en Safari, toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>. Así entras de un toque.</li>
-</ol>
-<p class="safe"><b>Seguridad:</b> no compartas tu clave ni tu dirección con nadie.</p>
-</div>
+<h2>Acceso y ayuda</h2>
+<button class="access" onclick="abrirAcceso()">
+<span><b>Acceso fijo en tu ordenador</b>
+<span>Toca para abrir las indicaciones paso a paso y entrar siempre sin escribir la dirección.</span></span>
+<span class="go">Abrir</span>
+</button>
 
-<h2>Modulos</h2>
-<div id="mods"></div>
+<h2>Módulos</h2>
+<div class="modgrid" id="mods"></div>
 
-<h2>Archivos</h2>
+<h2 id="archivos">Archivos</h2>
+<section class="card files">
+<div class="fileshead"><div><h3>Tu biblioteca</h3>
+<p>Sube fotos, videos, audios y documentos. POKEHOME los guarda automáticamente en su carpeta.</p></div>
+<div class="count" id="conteo">0 archivos</div></div>
+<div class="upload">
+<label for="file">Elegir archivo</label>
 <input type="file" id="file">
-<p><button onclick="subir()">SUBIR ARCHIVO</button> <span id="msg"></span></p>
-<div class="tabs" id="tabs"></div>
-<div id="lista"></div>
+<div class="chosen" id="chosen">Todavía no elegiste ningún archivo.</div>
+<button id="uploadBtn" onclick="subir()" disabled>SUBIR ARCHIVO</button>
+<div class="status" id="msg" aria-live="polite"></div>
+</div>
+<div class="filetools"><div class="tabs" id="tabs"></div></div>
+<div class="filelist" id="lista"></div>
+</section>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="winTitle" onclick="if(event.target===this)cerrarVentana()">
+<div class="window">
+<div class="winhead"><div><h2 id="winTitle"></h2><p id="winSub"></p></div>
+<button class="close" onclick="cerrarVentana()" aria-label="Cerrar ventana">×</button></div>
+<div class="winbody" id="winBody"></div>
+<div class="winactions" id="winActions"></div>
+</div></div>
 
 <p style="margin-top:40px"><a href="/logout">Cerrar sesion</a></p>
 </main>
 <script>
 const mods=[
- ["Panel","Este panel web, con tu clave",true,"/"],
- ["Web","Tu pagina en /site/ desde la carpeta www",true,"/site/"],
- ["Archivos","Subir, bajar y borrar archivos",true,"#lista"],
- ["Estado","Bateria, espacio, RAM y tiempo corriendo",true,"#dir"],
- ["Ajustes","La clave se cambia en la app del telefono",true,null],
- ["Jellyfin","Peliculas y series",false,null],
- ["Home Assistant","Casa inteligente",false,null],
- ["IA local","Modelo corriendo en el telefono",false,null]
+ ["Panel","Controla tu servidor y mira su estado en vivo.",true,"Estás dentro del panel de POKEHOME. Desde aquí puedes revisar el estado, abrir tus módulos y administrar tus archivos con tu clave.",null],
+ ["Web","Tu página personal servida por POKEHOME.",true,"Tu página vive en la carpeta www del teléfono servidor y se abre en la ruta /site/. Puedes editar su index.html para cambiar lo que se ve.","/site/"],
+ ["Archivos","Sube, descarga y borra tus archivos.",true,"Tus archivos se organizan automáticamente en Imagenes, Videos, Audios, Documentos y Otros. Entra a la biblioteca para subir, descargar o borrar.","#archivos"],
+ ["Estado","Batería, espacio, RAM y tiempo corriendo.",true,"",null],
+ ["Ajustes","Clave, temas, idioma y actualizaciones.",true,"Los ajustes principales están en la app POKEHOME del teléfono servidor: ahí cambias tu clave, el tema y el idioma, buscas actualizaciones y copias tus direcciones local y remota.",null],
+ ["Jellyfin","Películas y series desde tu servidor.",false,"Este módulo todavía está en preparación. Cuando esté listo, servirá para ver tu biblioteca de películas y series desde POKEHOME.",null],
+ ["Home Assistant","Control de tu casa inteligente.",false,"Este módulo todavía está en preparación. Cuando esté listo, servirá para conectar y controlar aparatos de tu casa.",null],
+ ["IA local","Un modelo corriendo en el teléfono.",false,"Este módulo todavía está en preparación. Cuando esté listo, permitirá usar una IA pequeña directamente en el teléfono servidor.",null]
 ];
-document.getElementById('mods').innerHTML=mods.map(m=>
- '<div class="row mod"><div><b>'+m[0]+'</b><br><small>'+m[1]+'</small></div>'+
- (m[2]?'<span class="tag">activo</span>'+(m[3]?' <a class="btn" href="'+m[3]+'">Abrir</a>':'')
-      :'<span class="tag soon">proximamente</span>')+'</div>').join('');
+document.getElementById('mods').innerHTML=mods.map((m,i)=>
+ '<button class="modcard" onclick="abrirModulo('+i+')"><b>'+m[0]+'</b><small>'+m[1]+'</small>'+
+ (m[2]?'<span class="tag">activo</span>':'<span class="tag soon">próximamente</span>')+'</button>').join('');
+function abrirVentana(titulo,sub,html,acciones){
+ winTitle.textContent=titulo;winSub.textContent=sub;winBody.innerHTML=html;
+ winActions.innerHTML=(acciones||'')+'<button class="secondary" onclick="cerrarVentana()">Volver</button>';
+ modal.classList.add('open');document.body.style.overflow='hidden';
+}
+function cerrarVentana(){modal.classList.remove('open');document.body.style.overflow=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarVentana()});
+function abrirAcceso(){
+ abrirVentana('Acceso fijo en tu ordenador','Indicaciones para entrar a POKEHOME sin escribir la dirección cada vez.',
+ '<ol>'+
+ '<li><b>Deja el servidor listo.</b> Mantén el teléfono servidor prendido y conectado a internet. Abre <b>POKEHOME</b> y toca <b>PRENDER SERVIDOR</b>.</li>'+
+ '<li><b>Entra con tu clave.</b> Usa la clave que tú creaste en la app del teléfono servidor.</li>'+
+ '<li><b>Elige la dirección correcta.</b> En la misma Wi-Fi usa la dirección <b>local</b>. Fuera de casa usa la dirección <b>remota</b>, con <b>Tailscale</b> prendido en tu ordenador y en el teléfono servidor, usando la misma cuenta.</li>'+
+ '<li><b>Guarda el acceso.</b> En tu ordenador guarda la dirección remota como favorito del navegador. En iPhone, abre Safari, toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b> para crear el icono POKEHOME.</li>'+
+ '<li><b>Usa tus archivos.</b> Sube fotos, videos y documentos; se organizan solos en carpetas. Desde Archivos puedes descargarlos o borrarlos.</li>'+
+ '</ol><p class="safe"><b>Seguridad:</b> no compartas tu clave ni tu dirección con nadie.</p>');
+}
+function abrirModulo(i){
+ const m=mods[i];let html='<p>'+(m[3]||m[1])+'</p>';let acciones='';
+ if(m[0]==='Estado'){
+  html='<div class="grid"><div class="card"><span>Batería</span><b>'+bat.textContent+'</b></div>'+
+  '<div class="card"><span>Espacio libre</span><b>'+alm.textContent+'</b></div>'+
+  '<div class="card"><span>RAM libre</span><b>'+ram.textContent+'</b></div>'+
+  '<div class="card"><span>Corriendo</span><b>'+up.textContent+'</b></div></div>'+
+  '<p>Dirección actual: <b>'+dir.textContent+'</b></p>';
+ }
+ if(m[4])acciones='<a class="btn" href="'+m[4]+'" onclick="cerrarVentana()">Abrir '+m[0]+'</a>';
+ abrirVentana(m[0],m[2]?'Módulo activo':'Módulo próximamente',html,acciones);
+}
 const gb=n=>(n/1073741824).toFixed(1)+' GB';
 async function fetchJson(url,ms){
  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms||8000);
@@ -154,38 +216,50 @@ async function estado(){
 }
 let filtro='Todos',todosArchivos=[];
 const cats=['Todos','Imagenes','Videos','Audios','Documentos','Otros'];
+const tamano=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 function pintar(){
+ conteo.textContent=todosArchivos.length+(todosArchivos.length===1?' archivo':' archivos');
  tabs.innerHTML=cats.map(c=>{
   const n=c==='Todos'?todosArchivos.length:todosArchivos.filter(a=>a.categoria===c).length;
   return '<button class="tab'+(filtro===c?' on':'')+'" onclick="filtrar(\''+c+'\')">'+c+' ('+n+')</button>';
  }).join('');
  const vis=filtro==='Todos'?todosArchivos:todosArchivos.filter(a=>a.categoria===filtro);
  lista.innerHTML=vis.length?vis.map(a=>
-  '<div class="row"><div><b>'+a.nombre+'</b><br><span class="cat">'+a.categoria+'</span> <small>'+(a.tamano/1024).toFixed(0)+' KB</small></div>'+
-  '<div><button onclick="bajar(\''+a.ruta+'\',\''+a.nombre+'\')">Bajar</button> '+
+  '<div class="file"><div class="filemain"><div class="filename">'+a.nombre+'</div>'+
+  '<div class="filemeta"><span class="cat">'+a.categoria+'</span> · '+tamano(a.tamano)+'</div></div>'+
+  '<div class="fileactions"><button onclick="bajar(\''+a.ruta+'\',\''+a.nombre+'\')">Descargar</button>'+
   '<button class="del" onclick="borrar(\''+a.ruta+'\',\''+a.nombre+'\')">Borrar</button></div></div>').join('')
-  :'<p style="color:#999">No hay archivos en '+filtro+'.</p>';
+  :'<div class="empty"><b>No hay archivos aquí todavía</b>Sube tu primer archivo y POKEHOME lo guardará automáticamente en su carpeta.</div>';
 }
 function filtrar(c){filtro=c;pintar()}
 async function archivos(){
  try{const d=await fetchJson('/api/files',10000);
   todosArchivos=d.archivos;pintar();
- }catch(e){lista.innerHTML='<p style="color:#ff8a8a">No se pudo cargar la lista. Toca de nuevo en un momento.</p>'}
+ }catch(e){lista.innerHTML='<div class="empty"><b>No se pudo cargar la lista</b>Revisa que el servidor siga prendido e inténtalo otra vez en un momento.</div>'}
 }
+document.getElementById('file').addEventListener('change',e=>{
+ const f=e.target.files[0];
+ chosen.textContent=f?('Elegido: '+f.name+' · '+tamano(f.size)):'Todavía no elegiste ningún archivo.';
+ uploadBtn.disabled=!f;msg.textContent='';
+});
 function subir(){
- const f=document.getElementById('file').files[0];
- if(!f){msg.textContent='Elige un archivo primero';return}
- msg.textContent='Subiendo...';
+ const input=document.getElementById('file');const f=input.files[0];
+ if(!f){msg.textContent='Elige un archivo primero.';return}
+ uploadBtn.disabled=true;msg.textContent='Subiendo '+f.name+'...';
  const r=new FileReader();
  r.onload=async()=>{
-  const datos=r.result.split(',')[1];
-  const res=await fetch('/api/upload',{method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({nombre:f.name,datos})});
-  const j=await res.json();
-  msg.textContent=j.ok?('Listo, guardado en '+j.categoria):'Error al subir'; if(j.ok)filtro=j.categoria;
+  try{
+   const datos=r.result.split(',')[1];
+   const res=await fetch('/api/upload',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({nombre:f.name,datos})});
+   const j=await res.json();
+   if(j.ok){filtro=j.categoria;msg.textContent='Listo. Guardado en '+j.categoria+'.';input.value='';chosen.textContent='Todavía no elegiste ningún archivo.';}
+   else{msg.textContent='No se pudo subir. Inténtalo otra vez.';uploadBtn.disabled=false;}
+  }catch(e){msg.textContent='No se pudo subir. Revisa la conexión con el servidor.';uploadBtn.disabled=false;}
   archivos();
  };
+ r.onerror=()=>{msg.textContent='No se pudo leer ese archivo.';uploadBtn.disabled=false};
  r.readAsDataURL(f);
 }
 async function bajar(ruta,n){
@@ -195,7 +269,7 @@ async function bajar(ruta,n){
  a.href=URL.createObjectURL(blob);a.download=n;a.click();
 }
 async function borrar(ruta,n){
- if(!confirm('Borrar '+n+'?'))return;
+ if(!confirm('¿Seguro que quieres borrar '+n+'? Esta acción no se puede deshacer.'))return;
  await fetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({ruta:ruta})});
  archivos();

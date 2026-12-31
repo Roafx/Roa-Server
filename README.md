@@ -119,7 +119,7 @@ del panel ni los archivos.
 
 ## Guia de uso (v1.6)
 
-El panel ahora trae una guia clara **Como usar POKEHOME**: dejar el
+El panel ahora trae **Acceso fijo en tu ordenador** como ventana con indicaciones, los modulos abren en ventana completa y Archivos esta organizado como biblioteca profesional. La guia explica: dejar el
 telefono servidor prendido y conectado, encender el servidor, entrar con
 la clave creada por el usuario, usar la direccion local en la misma Wi-Fi
 o la remota con Tailscale fuera de casa, subir archivos que se organizan

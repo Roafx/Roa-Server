@@ -1,0 +1,62 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+android {
+    namespace "com.roa.server"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.roa.server"
+        minSdk 26
+        targetSdk 29
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        roa {
+            // Firma fija de Roa: la clave vive en los secrets de GitHub,
+            // nunca en el repo. Asi cada version monta encima de la anterior.
+            def ks = System.getenv("KEYSTORE_FILE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias "roa"
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+                storeType "PKCS12"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("KEYSTORE_FILE")) {
+                signingConfig signingConfigs.roa
+            }
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    lint {
+        // App privada pa' la tablet de Roa, no va a Google Play.
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+// Sin dependencias externas: solo el framework de Android.
+dependencies {
+}

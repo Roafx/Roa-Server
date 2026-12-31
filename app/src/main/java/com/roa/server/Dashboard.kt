@@ -1,0 +1,133 @@
+package com.roa.server
+
+/** Panel web en espanol, negro/dorado, todo en linea. Codigo original de Roa. */
+object Dashboard {
+    private const val CSS = """
+*{box-sizing:border-box}body{margin:0;background:#0e0e10;color:#fff;
+font-family:-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:28px 20px 8px;text-align:center}
+h1{color:#d4af37;margin:0;letter-spacing:3px;font-size:30px}
+.sub{color:#999;margin-top:6px}
+main{max-width:860px;margin:0 auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.card{background:#17171b;border:1px solid #2a2a30;border-radius:16px;padding:18px}
+.card b{color:#d4af37;display:block;font-size:22px;margin-top:6px}
+.card span{color:#999;font-size:13px;text-transform:uppercase;letter-spacing:1px}
+h2{color:#d4af37;margin:34px 0 12px}
+button,.btn{background:#d4af37;color:#000;border:0;border-radius:10px;
+padding:11px 18px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{background:#333;color:#888;cursor:not-allowed}
+input{background:#17171b;border:1px solid #2a2a30;color:#fff;border-radius:10px;
+padding:12px;width:100%;font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+background:#17171b;border:1px solid #2a2a30;border-radius:12px;padding:12px 16px;margin:8px 0}
+.row small{color:#999}
+.del{background:#3a1518;color:#ff8a8a}
+.mod{display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:12px;padding:4px 10px;border-radius:20px;background:#12351c;color:#7ee2a0}
+.tag.soon{background:#2a2a30;color:#999}
+.err{color:#ff8a8a;text-align:center}
+a{color:#d4af37}
+"""
+
+    fun login(error: String?): String = """<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roa Server</title><style>$CSS</style></head><body>
+<header><h1>ROA SERVER</h1><div class="sub">Tu servidor personal</div></header>
+<main style="max-width:380px">
+${if (error != null) "<p class=\"err\">$error</p>" else ""}
+<form method="post" action="/login">
+<input type="password" name="password" placeholder="Tu clave" autofocus>
+<p><button style="width:100%">ENTRAR</button></p></form>
+</main></body></html>"""
+
+    fun panel(): String = """<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roa Server</title><style>$CSS</style></head><body>
+<header><h1>ROA SERVER</h1><div class="sub" id="dir">Panel completo</div></header>
+<main>
+<h2>Estado en vivo</h2>
+<div class="grid">
+<div class="card"><span>Bateria</span><b id="bat">-</b></div>
+<div class="card"><span>Espacio libre</span><b id="alm">-</b></div>
+<div class="card"><span>RAM libre</span><b id="ram">-</b></div>
+<div class="card"><span>Corriendo</span><b id="up">-</b></div>
+</div>
+
+<h2>Modulos</h2>
+<div id="mods"></div>
+
+<h2>Archivos</h2>
+<input type="file" id="file">
+<p><button onclick="subir()">SUBIR ARCHIVO</button> <span id="msg"></span></p>
+<div id="lista"></div>
+
+<p style="margin-top:40px"><a href="/logout">Cerrar sesion</a></p>
+</main>
+<script>
+const mods=[
+ ["Panel","Este panel web, con tu clave",true,"/"],
+ ["Web","Tu pagina en /site/ desde la carpeta www",true,"/site/"],
+ ["Archivos","Subir, bajar y borrar archivos",true,"#lista"],
+ ["Estado","Bateria, espacio, RAM y tiempo corriendo",true,"#dir"],
+ ["Ajustes","La clave se cambia en la app del telefono",true,null],
+ ["Jellyfin","Peliculas y series",false,null],
+ ["Home Assistant","Casa inteligente",false,null],
+ ["IA local","Modelo corriendo en el telefono",false,null]
+];
+document.getElementById('mods').innerHTML=mods.map(m=>
+ '<div class="row mod"><div><b>'+m[0]+'</b><br><small>'+m[1]+'</small></div>'+
+ (m[2]?'<span class="tag">activo</span>'+(m[3]?' <a class="btn" href="'+m[3]+'">Abrir</a>':'')
+      :'<span class="tag soon">proximamente</span>')+'</div>').join('');
+const gb=n=>(n/1073741824).toFixed(1)+' GB';
+async function estado(){
+ try{const s=await (await fetch('/api/status')).json();
+  bat.textContent=s.bateria+'%'+(s.cargando?' cargando':'');
+  alm.textContent=gb(s.almacenLibre)+' / '+gb(s.almacenTotal);
+  ram.textContent=gb(s.ramLibre)+' / '+gb(s.ramTotal);
+  const h=Math.floor(s.uptimeSeg/3600),m=Math.floor(s.uptimeSeg%3600/60);
+  up.textContent=h+'h '+m+'m';
+  dir.textContent='http://'+s.ip+':'+s.puerto;
+ }catch(e){}
+}
+async function archivos(){
+ const d=await (await fetch('/api/files')).json();
+ lista.innerHTML=d.archivos.length?d.archivos.map(a=>
+  '<div class="row"><div><b>'+a.nombre+'</b><br><small>'+(a.tamano/1024).toFixed(0)+' KB</small></div>'+
+  '<div><button onclick="bajar(\''+a.nombre+'\')">Bajar</button> '+
+  '<button class="del" onclick="borrar(\''+a.nombre+'\')">Borrar</button></div></div>').join('')
+  :'<p style="color:#999">Todavia no hay archivos.</p>';
+}
+function subir(){
+ const f=document.getElementById('file').files[0];
+ if(!f){msg.textContent='Elige un archivo primero';return}
+ msg.textContent='Subiendo...';
+ const r=new FileReader();
+ r.onload=async()=>{
+  const datos=r.result.split(',')[1];
+  const res=await fetch('/api/upload',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({nombre:f.name,datos})});
+  const j=await res.json();
+  msg.textContent=j.ok?'Listo':'Error al subir';
+  archivos();
+ };
+ r.readAsDataURL(f);
+}
+async function bajar(n){
+ const res=await fetch('/api/download',{headers:{'X-Roa-File':n}});
+ const blob=await res.blob();
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=n;a.click();
+}
+async function borrar(n){
+ if(!confirm('Borrar '+n+'?'))return;
+ await fetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({nombre:n})});
+ archivos();
+}
+estado();archivos();setInterval(estado,5000);
+</script></body></html>"""
+}

@@ -40,7 +40,8 @@ class ServerService : Service() {
 
     private fun ensureWww() {
         val www = File(filesDir, "www"); www.mkdirs()
-        File(filesDir, "archivos").mkdirs()
+        listOf("Imagenes","Videos","Audios","Documentos","Otros").forEach {
+            File(File(filesDir, "archivos"), it).mkdirs() }
         val index = File(www, "index.html")
         if (!index.exists()) index.writeText(
             "<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\">" +

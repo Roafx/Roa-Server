@@ -28,6 +28,10 @@ background:#17171b;border:1px solid #2a2a30;border-radius:12px;padding:12px 16px
 .tag.soon{background:#2a2a30;color:#999}
 .err{color:#ff8a8a;text-align:center}
 a{color:#d4af37}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tab{background:#17171b;color:#ccc;border:1px solid #2a2a30}
+.tab.on{background:#d4af37;color:#000}
+.cat{color:#d4af37;font-size:12px}
 """
 
     fun login(error: String?): String = """<!DOCTYPE html>
@@ -62,6 +66,7 @@ ${if (error != null) "<p class=\"err\">$error</p>" else ""}
 <h2>Archivos</h2>
 <input type="file" id="file">
 <p><button onclick="subir()">SUBIR ARCHIVO</button> <span id="msg"></span></p>
+<div class="tabs" id="tabs"></div>
 <div id="lista"></div>
 
 <p style="margin-top:40px"><a href="/logout">Cerrar sesion</a></p>
@@ -92,13 +97,24 @@ async function estado(){
   dir.textContent='http://'+s.ip+':'+s.puerto;
  }catch(e){}
 }
+let filtro='Todos',todosArchivos=[];
+const cats=['Todos','Imagenes','Videos','Audios','Documentos','Otros'];
+function pintar(){
+ tabs.innerHTML=cats.map(c=>{
+  const n=c==='Todos'?todosArchivos.length:todosArchivos.filter(a=>a.categoria===c).length;
+  return '<button class="tab'+(filtro===c?' on':'')+'" onclick="filtrar(\''+c+'\')">'+c+' ('+n+')</button>';
+ }).join('');
+ const vis=filtro==='Todos'?todosArchivos:todosArchivos.filter(a=>a.categoria===filtro);
+ lista.innerHTML=vis.length?vis.map(a=>
+  '<div class="row"><div><b>'+a.nombre+'</b><br><span class="cat">'+a.categoria+'</span> <small>'+(a.tamano/1024).toFixed(0)+' KB</small></div>'+
+  '<div><button onclick="bajar(\''+a.ruta+'\',\''+a.nombre+'\')">Bajar</button> '+
+  '<button class="del" onclick="borrar(\''+a.ruta+'\',\''+a.nombre+'\')">Borrar</button></div></div>').join('')
+  :'<p style="color:#999">No hay archivos en '+filtro+'.</p>';
+}
+function filtrar(c){filtro=c;pintar()}
 async function archivos(){
  const d=await (await fetch('/api/files')).json();
- lista.innerHTML=d.archivos.length?d.archivos.map(a=>
-  '<div class="row"><div><b>'+a.nombre+'</b><br><small>'+(a.tamano/1024).toFixed(0)+' KB</small></div>'+
-  '<div><button onclick="bajar(\''+a.nombre+'\')">Bajar</button> '+
-  '<button class="del" onclick="borrar(\''+a.nombre+'\')">Borrar</button></div></div>').join('')
-  :'<p style="color:#999">Todavia no hay archivos.</p>';
+ todosArchivos=d.archivos;pintar();
 }
 function subir(){
  const f=document.getElementById('file').files[0];
@@ -111,21 +127,21 @@ function subir(){
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({nombre:f.name,datos})});
   const j=await res.json();
-  msg.textContent=j.ok?'Listo':'Error al subir';
+  msg.textContent=j.ok?('Listo, guardado en '+j.categoria):'Error al subir'; if(j.ok)filtro=j.categoria;
   archivos();
  };
  r.readAsDataURL(f);
 }
-async function bajar(n){
- const res=await fetch('/api/download',{headers:{'X-Roa-File':n}});
+async function bajar(ruta,n){
+ const res=await fetch('/api/download',{headers:{'X-Roa-File':ruta}});
  const blob=await res.blob();
  const a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download=n;a.click();
 }
-async function borrar(n){
+async function borrar(ruta,n){
  if(!confirm('Borrar '+n+'?'))return;
  await fetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({nombre:n})});
+  body:JSON.stringify({ruta:ruta})});
  archivos();
 }
 estado();archivos();setInterval(estado,5000);

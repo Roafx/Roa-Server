@@ -157,12 +157,43 @@ class HttpServer(private val ctx: Context, private val port: Int) {
 
     private fun filesDir() = File(ctx.filesDir, "archivos").apply { mkdirs() }
     private fun safeName(name: String) = File(name).name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    private val categorias = listOf("Imagenes", "Videos", "Audios", "Documentos", "Otros")
+    private fun categoria(name: String): String =
+        when (name.substringAfterLast('.', "").lowercase()) {
+            "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "heic", "heif", "avif" -> "Imagenes"
+            "mp4", "mov", "mkv", "avi", "webm", "m4v", "3gp" -> "Videos"
+            "mp3", "wav", "m4a", "aac", "ogg", "flac", "opus" -> "Audios"
+            "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv",
+            "rtf", "odt", "ods", "odp", "epub" -> "Documentos"
+            else -> "Otros"
+        }
+    private fun asegurarCarpetas() { categorias.forEach { File(filesDir(), it).mkdirs() } }
+    // Ruta relativa segura: solo "nombre" (raiz vieja) o "Categoria/nombre".
+    private fun archivoSeguro(rel: String): File? {
+        val partes = rel.replace('\\', '/').split('/').filter { it.isNotEmpty() }
+        val base = filesDir()
+        val f = when {
+            partes.size == 1 -> File(base, safeName(partes[0]))
+            partes.size == 2 && partes[0] in categorias ->
+                File(File(base, partes[0]), safeName(partes[1]))
+            else -> return null
+        }
+        return if (f.canonicalPath.startsWith(base.canonicalPath)) f else null
+    }
 
     private fun filesJson(): String {
+        asegurarCarpetas()
+        val base = filesDir()
+        val todos = mutableListOf<Pair<File, String>>()
+        base.listFiles()?.forEach { if (it.isFile) todos.add(it to "Otros") }
+        categorias.forEach { cat ->
+            File(base, cat).listFiles()?.forEach { if (it.isFile) todos.add(it to cat) }
+        }
         val arr = JSONArray()
-        filesDir().listFiles()?.sortedByDescending { it.lastModified() }?.forEach {
-            if (it.isFile) arr.put(JSONObject().put("nombre", it.name)
-                .put("tamano", it.length()).put("fecha", it.lastModified()))
+        todos.sortedByDescending { it.first.lastModified() }.forEach { (f, cat) ->
+            val rel = if (f.parentFile == base) f.name else "$cat/${f.name}"
+            arr.put(JSONObject().put("nombre", f.name).put("categoria", cat)
+                .put("ruta", rel).put("tamano", f.length()).put("fecha", f.lastModified()))
         }
         return JSONObject().put("archivos", arr).toString()
     }
@@ -172,8 +203,11 @@ class HttpServer(private val ctx: Context, private val port: Int) {
             val j = JSONObject(String(body, Charsets.UTF_8))
             val name = safeName(j.getString("nombre"))
             val data = Base64.decode(j.getString("datos"), Base64.DEFAULT)
-            File(filesDir(), name).writeBytes(data)
-            sendJson(out, JSONObject().put("ok", true).toString())
+            asegurarCarpetas()
+            val cat = categoria(name)
+            File(File(filesDir(), cat), name).writeBytes(data)
+            sendJson(out, JSONObject().put("ok", true).put("categoria", cat)
+                .put("ruta", "$cat/$name").toString())
         } catch (e: Exception) {
             sendJson(out, JSONObject().put("ok", false).put("error", e.message ?: "").toString())
         }
@@ -181,8 +215,10 @@ class HttpServer(private val ctx: Context, private val port: Int) {
 
     private fun delete(body: ByteArray, out: OutputStream) {
         try {
-            val name = safeName(JSONObject(String(body, Charsets.UTF_8)).getString("nombre"))
-            val ok = File(filesDir(), name).delete()
+            val j = JSONObject(String(body, Charsets.UTF_8))
+            val rel = j.optString("ruta", j.optString("nombre", ""))
+            val f = archivoSeguro(rel)
+            val ok = f != null && f.isFile && f.delete()
             sendJson(out, JSONObject().put("ok", ok).toString())
         } catch (e: Exception) {
             sendJson(out, JSONObject().put("ok", false).toString())
@@ -191,11 +227,11 @@ class HttpServer(private val ctx: Context, private val port: Int) {
 
     private fun download(headers: Map<String, String>, out: OutputStream) {
         // El nombre viene en el header X-Roa-File para no pelear con la query.
-        val name = safeName(headers["x-roa-file"] ?: "")
-        val f = File(filesDir(), name)
-        if (!f.isFile) { sendText(out, 404, "No encontrado"); return }
-        sendBytes(out, 200, mime(name), f.readBytes(),
-            "Content-Disposition: attachment; filename=\"$name\"")
+        val rel = headers["x-roa-file"] ?: ""
+        val f = archivoSeguro(rel)
+        if (f == null || !f.isFile) { sendText(out, 404, "No encontrado"); return }
+        sendBytes(out, 200, mime(f.name), f.readBytes(),
+            "Content-Disposition: attachment; filename=\"${f.name}\"")
     }
 
     private fun serveSite(path: String, out: OutputStream) {

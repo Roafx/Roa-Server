@@ -16,7 +16,7 @@ despues (media, casa inteligente, IA local). Igual compila con minSdk 26
 - Estado en vivo: bateria, cargando o no, espacio, RAM, tiempo corriendo, IP.
 - **Web:** sirve tu pagina desde la carpeta `www` de la app en `/site/`.
   Trae un `index.html` de ejemplo editable.
-- **Archivos:** subir, bajar y borrar archivos desde el panel.
+- **Archivos:** subir, bajar y borrar desde el panel. Al subir, cada archivo cae solo en su carpeta dentro de `archivos/`: `Imagenes`, `Videos`, `Audios`, `Documentos` u `Otros`, y el panel filtra por categoria con conteo. Los archivos viejos de la raiz siguen viendose en Otros.
 - Modulos futuros (Jellyfin, Home Assistant, IA local) aparecen como
   **proximamente**, apagados. No estan fingidos: todavia no existen.
 

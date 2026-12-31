@@ -11,8 +11,8 @@ android {
         applicationId "com.roa.server"
         minSdk 26
         targetSdk 29
-        versionCode 5
-        versionName "1.4"
+        versionCode 6
+        versionName "1.5"
     }
 
     signingConfigs {
@@ -60,3 +60,30 @@ android {
 // Sin dependencias externas: solo el framework de Android.
 dependencies {
 }
+
+// Icono launcher POKEHOME: el logo vive como texto base64 en assets
+// (pokehome-logo.b64) y aqui se decodifica a un recurso mipmap al compilar.
+// Asi el repo solo guarda texto y el APK lleva el logo real.
+def pokehomeRes = layout.buildDirectory.dir("generated/pokehome-res")
+tasks.register("generatePokehomeIcon") {
+    def asset = layout.projectDirectory.file("src/main/assets/pokehome-logo.b64")
+    def outDir = pokehomeRes.map { it.dir("mipmap-xxxhdpi") }
+    inputs.file(asset)
+    outputs.dir(outDir)
+    doLast {
+        def dir = outDir.get().asFile
+        dir.mkdirs()
+        def bytes = asset.asFile.text.replaceAll("\\s", "").decodeBase64()
+        new File(dir, "ic_launcher.jpg").bytes = bytes
+    }
+}
+android {
+    sourceSets {
+        main {
+            res.srcDir(pokehomeRes)
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn("generatePokehomeIcon") }
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Resources") }
+    .configureEach { dependsOn("generatePokehomeIcon") }

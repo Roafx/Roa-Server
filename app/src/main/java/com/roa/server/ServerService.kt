@@ -63,9 +63,10 @@ class ServerService : Service() {
         if (!index.exists()) index.writeText(
             "<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\">" +
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
-            "<title>Roa Server</title><style>body{background:#0e0e10;color:#fff;" +
+            "<title>POKEHOME</title><style>body{background:#0e0e10;color:#fff;" +
             "font-family:sans-serif;text-align:center;padding:60px 20px}" +
-            "h1{color:#d4af37}</style></head><body><h1>ROA SERVER</h1>" +
+            "h1{color:#d4af37}img{width:min(320px,80vw);border-radius:50%}</style></head><body>" +
+            "<img src=\"/logo.jpg\" alt=\"POKEHOME\"><h1>POKEHOME</h1>" +
             "<p>Tu pagina esta corriendo desde tu Android. Edita este archivo " +
             "en la carpeta www desde el panel, modulo Archivos.</p></body></html>")
     }
@@ -75,7 +76,7 @@ class ServerService : Service() {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(
-                NotificationChannel(ch, "Roa Server", NotificationManager.IMPORTANCE_LOW))
+                NotificationChannel(ch, "POKEHOME", NotificationManager.IMPORTANCE_LOW))
         }
         val open = PendingIntent.getActivity(this, 0,
             Intent(this, MainActivity::class.java),
@@ -85,7 +86,7 @@ class ServerService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, ch)
                 else Notification.Builder(this)
-        return b.setContentTitle("Roa Server corriendo")
+        return b.setContentTitle("POKEHOME corriendo")
             .setContentText("http://${Prefs.localIp()}:${Prefs.PORT}")
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
             .setContentIntent(open)

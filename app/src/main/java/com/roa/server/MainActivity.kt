@@ -6,7 +6,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.util.Base64
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -54,8 +56,24 @@ class MainActivity : Activity() {
             setOnClickListener { showSettings() }
         })
         root.addView(top, LinearLayout.LayoutParams(-1, -2))
+        // Logo POKEHOME de fondo/encabezado, decodificado del asset base64.
+        try {
+            val b64 = assets.open("pokehome-logo.b64").bufferedReader().readText()
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            if (bmp != null) {
+                val size = (220 * resources.displayMetrics.density).toInt()
+                root.addView(ImageView(this).apply {
+                    setImageBitmap(bmp)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = "POKEHOME"
+                }, LinearLayout.LayoutParams(size, size).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                })
+            }
+        } catch (_: Exception) {}
         root.addView(TextView(this).apply {
-            text = "ROA SERVER"; textSize = 34f; setTextColor(th.accent)
+            text = "POKEHOME"; textSize = 34f; setTextColor(th.accent)
             gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
@@ -108,7 +126,7 @@ class MainActivity : Activity() {
             textSize = 14f; setTextColor(th.sub); gravity = Gravity.CENTER
             setPadding(0, 32, 0, 0)
         })
-        setContentView(root)
+        setContentView(ScrollView(this).apply { addView(root) })
         refresh()
     }
 
@@ -129,7 +147,7 @@ class MainActivity : Activity() {
 
     private fun copyAddr(addr: String) {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("Roa Server", addr))
+        cm.setPrimaryClip(ClipData.newPlainText("POKEHOME", addr))
         toast(t("Direccion copiada: ", "Address copied: ") + addr)
     }
 
@@ -174,7 +192,7 @@ class MainActivity : Activity() {
                      "4) Abre tu direccion remota en el navegador y pon la clave del panel. " +
                      "Esa direccion de Tailscale NO cambia, aunque cambie la del Wi-Fi. " +
                      "En tu iPhone, en Safari, toca Compartir > Agregar a pantalla de " +
-                     "inicio y dejala como icono Roa Server: de ahi entras de un toque, " +
+                     "inicio y dejala como icono POKEHOME: de ahi entras de un toque, " +
                      "sin escribir IP.",
                      "With Tailscale (free) you reach your server from anywhere " +
                      "in the world, without opening ports to the internet. Steps: " +
@@ -184,7 +202,7 @@ class MainActivity : Activity() {
                      "4) Open your remote address in the browser and enter the panel password. " +
                      "That Tailscale address does NOT change, even if the Wi-Fi one does. " +
                      "On your iPhone, in Safari, tap Share > Add to Home Screen and keep " +
-                     "it as the Roa Server icon: from then on one tap gets you in, " +
+                     "it as the POKEHOME icon: from then on one tap gets you in, " +
                      "no typing an IP.")
             textSize = 14f; setPadding(0, 0, 0, 8)
         })
@@ -225,7 +243,7 @@ class MainActivity : Activity() {
             setOnClickListener { openTailscale() }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
         box.addView(TextView(this).apply {
-            text = t("Version actual: 1.4", "Current version: 1.4")
+            text = t("Version actual: 1.5", "Current version: 1.5")
             textSize = 13f; setPadding(0, 16, 0, 0)
         })
         AlertDialog.Builder(this)
@@ -258,7 +276,7 @@ class MainActivity : Activity() {
                 val conn = URL("https://api.github.com/repos/Roafx/Roa-Server/releases/latest")
                     .openConnection() as HttpURLConnection
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
-                conn.setRequestProperty("User-Agent", "RoaServer")
+                conn.setRequestProperty("User-Agent", "POKEHOME")
                 conn.connectTimeout = 15000; conn.readTimeout = 15000
                 val body = conn.inputStream.bufferedReader().readText()
                 val tag = Regex("\"tag_name\"\\s*:\\s*\"v(\\d+)\"")
@@ -276,7 +294,7 @@ class MainActivity : Activity() {
                                         "Downloading update...")) }
                 val out = File(cacheDir, "roa-server.apk")
                 val dl = URL(url).openConnection() as HttpURLConnection
-                dl.setRequestProperty("User-Agent", "RoaServer")
+                dl.setRequestProperty("User-Agent", "POKEHOME")
                 dl.connectTimeout = 15000; dl.readTimeout = 60000
                 dl.inputStream.use { input ->
                     out.outputStream().use { input.copyTo(it) }
@@ -293,8 +311,8 @@ class MainActivity : Activity() {
         try {
             if (Build.VERSION.SDK_INT >= 26 &&
                 !packageManager.canRequestPackageInstalls()) {
-                toast(t("Permite instalar apps de Roa Server y busca otra vez",
-                        "Allow installs from Roa Server and check again"))
+                toast(t("Permite instalar apps de POKEHOME y busca otra vez",
+                        "Allow installs from POKEHOME and check again"))
                 startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:$packageName")))
                 return

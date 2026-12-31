@@ -8,9 +8,6 @@ import android.os.BatteryManager
 import android.os.StatFs
 import android.os.SystemClock
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -60,7 +57,7 @@ class HttpServer(private val ctx: Context, private val port: Int) {
                     try { client.close() } catch (_: Exception) {}
                 }
             }
-        }.apply { isDaemon = true; name = "roa-server-accept"; start() }
+        }.apply { isDaemon = true; name = "pokehome-accept"; start() }
     }
 
     fun stop() {
@@ -174,6 +171,7 @@ class HttpServer(private val ctx: Context, private val port: Int) {
                 "application/manifest+json", Dashboard.manifest().toByteArray(Charsets.UTF_8), null)
             path == "/icon.svg" -> sendBytes(out, 200, "image/svg+xml",
                 Dashboard.iconSvg().toByteArray(Charsets.UTF_8), null)
+            path == "/logo.jpg" -> sendBytes(out, 200, "image/jpeg", logoBytes(), null)
             path == "/apple-touch-icon.png" || path == "/icon-192.png" ||
                 path == "/icon-512.png" ->
                 sendBytes(out, 200, "image/png", iconPng(), null)
@@ -309,30 +307,27 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         "txt" -> "text/plain; charset=utf-8"; else -> "application/octet-stream"
     }
 
+    @Volatile private var logoCache: ByteArray? = null
     @Volatile private var iconCache: ByteArray? = null
-    // Icono negro/dorado pa' la pantalla de inicio del iPhone, dibujado
-    // en el telefono (sin archivos binarios en el repo).
+    // Logo POKEHOME aprobado, guardado como texto base64 en assets.
+    private fun logoBytes(): ByteArray {
+        logoCache?.let { return it }
+        val b64 = ctx.assets.open("pokehome-logo.b64").bufferedReader().readText()
+        val bytes = Base64.decode(b64, Base64.DEFAULT)
+        logoCache = bytes
+        return bytes
+    }
+    // Icono pa' la pantalla de inicio del iPhone: el logo POKEHOME en PNG.
     private fun iconPng(): ByteArray {
         iconCache?.let { return it }
-        val size = 512
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        c.drawColor(Color.parseColor("#0E0E10"))
-        val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#D4AF37"); style = Paint.Style.STROKE
-            strokeWidth = 18f
-        }
-        c.drawCircle(size / 2f, size / 2f, size / 2f - 36f, gold)
-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#D4AF37"); textSize = 300f
-            textAlign = Paint.Align.CENTER; isFakeBoldText = true
-        }
-        val y = size / 2f - (text.descent() + text.ascent()) / 2f
-        c.drawText("R", size / 2f, y, text)
-        val bytes = ByteArrayOutputStream().also {
-            bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }.toByteArray()
-        bmp.recycle()
+        val src = logoBytes()
+        val bmp = android.graphics.BitmapFactory.decodeByteArray(src, 0, src.size)
+        val bytes = if (bmp != null) {
+            val scaled = Bitmap.createScaledBitmap(bmp, 512, 512, true)
+            ByteArrayOutputStream().also {
+                scaled.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }.toByteArray()
+        } else src
         iconCache = bytes
         return bytes
     }

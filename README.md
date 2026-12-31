@@ -1,6 +1,6 @@
-# Roa Server
+# POKEHOME
 
-Servidor personal de Roa, codigo original. Convierte un Android en servidor
+Servidor personal (antes Roa Server), codigo original. Convierte un Android en servidor
 de casa con panel web completo, sin root. Proyecto personal, no va a Google Play.
 
 **Dispositivo principal: Samsung Galaxy Note 10 Plus.** Con su clase de
@@ -23,7 +23,7 @@ despues (media, casa inteligente, IA local). Igual compila con minSdk 26
 ## Como se usa
 
 1. Instala el APK en el Note 10 Plus.
-2. Abre **Roa Server**, escribe tu clave y dale **GUARDAR CLAVE**.
+2. Abre **POKEHOME**, escribe tu clave y dale **GUARDAR CLAVE**.
    La clave nunca va en el codigo: vive solo en el telefono (guardada como hash).
 3. Dale **PRENDER SERVIDOR**. La app te muestra la direccion, algo como
    `http://192.168.1.20:8800`.
@@ -32,7 +32,7 @@ despues (media, casa inteligente, IA local). Igual compila con minSdk 26
 5. Tu pagina publica queda en `http://192.168.1.20:8800/site/`.
 
 Pa' que Android no duerma el servidor: en Ajustes del telefono, busca la app
-Roa Server y quitala del ahorro de bateria (en Samsung: "Apps que nunca se
+POKEHOME y quitala del ahorro de bateria (en Samsung: "Apps que nunca se
 suspenden" / Never sleeping apps).
 
 ## Acceso remoto desde cualquier lugar (v1.2)
@@ -41,13 +41,13 @@ Con **Tailscale** (gratis) entras a tu servidor desde cualquier parte del
 mundo, sin abrir puertos a internet. La conexion va cifrada entre tus
 aparatos; nadie mas ve tu panel.
 
-1. En el Note: abre Roa Server, toca el engranaje de Ajustes y dale
+1. En el Note: abre POKEHOME, toca el engranaje de Ajustes y dale
    **ABRIR / INSTALAR TAILSCALE**. Instala Tailscale y entra con tu cuenta.
 2. En tu iPhone o Mac: instala Tailscale (App Store / tailscale.com) y
    entra con **la misma cuenta**.
 3. Prende Tailscale en los dos aparatos y deja el Note con internet
    (Wi-Fi o datos) y el servidor prendido.
-4. En Ajustes de Roa Server dale **VER MI DIRECCION REMOTA**: sale algo
+4. En Ajustes de POKEHOME dale **VER MI DIRECCION REMOTA**: sale algo
    como `http://100.x.x.x:8800`. Esa tambien aparece en la pantalla
    principal como "Remoto:" cuando el servidor corre.
 5. Abre esa direccion en el navegador del iPhone o la Mac, desde donde
@@ -65,13 +65,13 @@ y entras de un toque, sin escribir IP cada vez:
 
 1. Prende Tailscale en el Note y en tu iPhone, con la misma cuenta, y
    deja el servidor prendido.
-2. En Ajustes de Roa Server dale **COPIAR DIRECCION REMOTA (FIJA)** si
+2. En Ajustes de POKEHOME dale **COPIAR DIRECCION REMOTA (FIJA)** si
    quieres pegarla en otro aparato.
 3. En Safari del iPhone abre esa direccion remota **una sola vez** y
    entra con tu clave.
 4. Toca **Compartir** > **Agregar a pantalla de inicio**, dejale el
-   nombre **Roa Server** y toca **Agregar**.
-5. De ahi en adelante tocas el icono **Roa Server** en tu iPhone,
+   nombre **POKEHOME** y toca **Agregar**.
+5. De ahi en adelante tocas el icono **POKEHOME** en tu iPhone,
    pones tu clave y entras desde cualquier parte.
 
 La v1.4 tambien endurece el servidor: conexiones concurrentes con pool
@@ -108,3 +108,11 @@ con la firma fija de Roa desde los secrets `KEYSTORE_BASE64` y
 `KEYSTORE_PASSWORD`, y publica el Release `v<versionCode>`. La clave de firma
 nunca vive en el repo.
 
+
+## POKEHOME (v1.5)
+
+La app se renombro a **POKEHOME** con su logo redondo negro/dorado/naranja
+en el icono, la pantalla principal y el panel web. El paquete Android y el
+repo de actualizaciones siguen siendo los mismos de siempre a proposito:
+asi la v1.5 se instala encima de la version anterior sin perder la clave
+del panel ni los archivos.

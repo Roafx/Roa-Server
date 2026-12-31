@@ -6,6 +6,7 @@ object Dashboard {
 *{box-sizing:border-box}body{margin:0;background:#0e0e10;color:#fff;
 font-family:-apple-system,Segoe UI,Roboto,sans-serif}
 header{padding:28px 20px 8px;text-align:center}
+.logo{width:min(320px,80vw);border-radius:50%;box-shadow:0 0 42px rgba(212,175,55,.45);margin-bottom:10px}
 h1{color:#d4af37;margin:0;letter-spacing:3px;font-size:30px}
 .sub{color:#999;margin-top:6px}
 main{max-width:860px;margin:0 auto;padding:20px}
@@ -40,14 +41,14 @@ a{color:#d4af37}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Roa Server">
+<meta name="apple-mobile-web-app-title" content="POKEHOME">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
 """
 
     fun manifest(): String = """{
-  "name": "Roa Server",
-  "short_name": "Roa Server",
+  "name": "POKEHOME",
+  "short_name": "POKEHOME",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -64,13 +65,13 @@ a{color:#d4af37}
 <rect width="512" height="512" fill="#0e0e10"/>
 <circle cx="256" cy="256" r="220" fill="none" stroke="#d4af37" stroke-width="18"/>
 <text x="256" y="350" font-family="Arial,sans-serif" font-size="300" font-weight="bold"
- fill="#d4af37" text-anchor="middle">R</text></svg>"""
+ fill="#d4af37" text-anchor="middle">P</text></svg>"""
 
     fun login(error: String?): String = """<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roa Server</title>$PWA_HEAD<style>$CSS</style></head><body>
-<header><h1>ROA SERVER</h1><div class="sub">Tu servidor personal</div></header>
+<title>POKEHOME</title>$PWA_HEAD<style>$CSS</style></head><body>
+<header><img class="logo" src="/logo.jpg" alt="POKEHOME"><h1>POKEHOME</h1><div class="sub">Tu servidor personal</div></header>
 <main style="max-width:380px">
 ${if (error != null) "<p class=\"err\">$error</p>" else ""}
 <form method="post" action="/login">
@@ -81,8 +82,8 @@ ${if (error != null) "<p class=\"err\">$error</p>" else ""}
     fun panel(): String = """<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roa Server</title>$PWA_HEAD<style>$CSS</style></head><body>
-<header><h1>ROA SERVER</h1><div class="sub" id="dir">Panel completo</div></header>
+<title>POKEHOME</title>$PWA_HEAD<style>$CSS</style></head><body>
+<header><img class="logo" src="/logo.jpg" alt="POKEHOME"><h1>POKEHOME</h1><div class="sub" id="dir">Panel completo</div></header>
 <main>
 <h2>Estado en vivo</h2>
 <div class="grid">
@@ -102,9 +103,9 @@ sin escribir IP:</p>
 <li>En Safari del iPhone abre <b>una sola vez</b> tu direccion remota
 (la que dice Remoto en la app, empieza en 100).</li>
 <li>Toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>.</li>
-<li>Dejale el nombre <b>Roa Server</b> y toca <b>Agregar</b>.</li>
+<li>Dejale el nombre <b>POKEHOME</b> y toca <b>Agregar</b>.</li>
 </ol>
-<p style="color:#999;margin-bottom:0">De ahi en adelante tocas el icono Roa Server
+<p style="color:#999;margin-bottom:0">De ahi en adelante tocas el icono POKEHOME
 en tu iPhone, pones tu clave y entras desde cualquier parte.</p>
 </div>
 

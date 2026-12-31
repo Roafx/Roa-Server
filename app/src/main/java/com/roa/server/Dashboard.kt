@@ -175,6 +175,10 @@ applyLang();
 <span><b data-t="activeTitle"></b><span class="desc" data-t="activeDesc"></span></span>
 <span class="go" data-t="open"></span>
 </button>
+<button class="access" onclick="abrirFuturas()">
+<span><b data-t="futureTitle"></b><span class="desc" data-t="futureDesc"></span></span>
+<span class="go" data-t="open"></span>
+</button>
 
 
 <h2 id="archivos" data-t="files"></h2>
@@ -210,6 +214,7 @@ const T={
  accessHelp:'Acceso y ayuda',fixedTitle:'Acceso fijo en tu ordenador',
  fixedDesc:'Toca para abrir las indicaciones paso a paso y entrar siempre sin escribir la dirección.',
  activeTitle:'Módulos activos',activeDesc:'Toca para ver todo lo que ya puedes usar y abrir cada cosa desde ahí.',
+ futureTitle:'Conexiones a futuro',futureDesc:'Toca para ver los conectores que vienen: Jellyfin, Home Assistant e IA local.',
  open:'Abrir',files:'Archivos',library:'Tu biblioteca',
  libraryDesc:'Sube fotos, videos, audios y documentos. POKEHOME los guarda automáticamente en su carpeta.',
  choose:'Elegir archivo',upload:'SUBIR ARCHIVO',logout:'Cerrar sesión',back:'Volver',
@@ -228,6 +233,7 @@ const T={
  accessHelp:'Access & help',fixedTitle:'Fixed access on your computer',
  fixedDesc:'Tap to open the step-by-step instructions and always get in without typing the address.',
  activeTitle:'Active modules',activeDesc:'Tap to see everything you can already use and open each thing from there.',
+ futureTitle:'Future connections',futureDesc:'Tap to see the connectors coming next: Jellyfin, Home Assistant and Local AI.',
  open:'Open',files:'Files',library:'Your library',
  libraryDesc:'Upload photos, videos, audio and documents. POKEHOME saves them automatically in their folder.',
  choose:'Choose file',upload:'UPLOAD FILE',logout:'Log out',back:'Back',
@@ -305,14 +311,20 @@ function abrirActivos(){
   return '<div class="actrow"><div class="info"><b>'+esc(m[lang][0])+'</b><small>'+esc(m[lang][1])+'</small></div>'+
    '<button onclick="abrirModulo('+i+')">'+t().open+'</button></div>';
  }).join('');
- const soon=mods.filter(m=>!m.on).map(m=>{
+ abrirVentana(t().activeTitle,
+  es?'Todo esto ya funciona. Toca Abrir y úsalo de una vez.':'All of this already works. Tap Open and use it right away.',
+  rows);
+}
+function abrirFuturas(){
+ const es=lang==='es';
+ const rows=mods.filter(m=>!m.on).map(m=>{
   const i=mods.indexOf(m);
   return '<div class="actrow"><div class="info"><b>'+esc(m[lang][0])+'</b><small>'+esc(m[lang][1])+'</small></div>'+
    '<button onclick="abrirModulo('+i+')">'+t().open+'</button></div>';
  }).join('');
- abrirVentana(t().activeTitle,
-  es?'Todo esto ya funciona. Toca Abrir y úsalo de una vez.':'All of this already works. Tap Open and use it right away.',
-  rows+'<h2>'+(es?'Próximamente':'Coming soon')+'</h2>'+soon);
+ abrirVentana(t().futureTitle,
+  es?'Estos conectores todavía se están preparando. Toca Abrir para ver qué hará cada uno.':'These connectors are still in preparation. Tap Open to see what each one will do.',
+  rows);
 }
 function abrirModulo(i){
  const m=mods[i];let html='<p>'+esc(m[lang][2]||m[lang][1])+'</p>';let acciones='';

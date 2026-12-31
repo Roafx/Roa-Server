@@ -144,4 +144,4 @@ Nada de buscar links a mano.
 
 ## Principal limpia (v1.8)
 
-La página principal ya no duplica la lista de módulos: Panel, Web, Archivos, Estado, Ajustes, Jellyfin, Home Assistant e IA local viven dentro de la ventana **Módulos activos**, cada uno con su ventana y acciones. La principal deja estado en vivo, Acceso fijo en tu ordenador, Módulos activos y la biblioteca de Archivos.
+La página principal ya no duplica la lista de módulos: Panel, Web, Archivos, Estado, Ajustes, Jellyfin, Home Assistant e IA local activos viven dentro de la ventana **Módulos activos** y los conectores por venir (Jellyfin, Home Assistant, IA local) dentro de **Conexiones a futuro**, cada uno con su ventana. La principal deja solo casillas cerradas: estado en vivo, Acceso fijo en tu ordenador, Módulos activos, Conexiones a futuro y la biblioteca de Archivos; nada de módulos abiertos/regados.

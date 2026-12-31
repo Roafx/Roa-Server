@@ -125,3 +125,13 @@ la clave creada por el usuario, usar la direccion local en la misma Wi-Fi
 o la remota con Tailscale fuera de casa, subir archivos que se organizan
 en carpetas, descargarlos o borrarlos, crear el icono en el iPhone y no
 compartir la clave ni la direccion.
+
+## Panel responsive ES/EN (v1.7)
+
+El panel se ajusta de verdad a la pantalla: en celular se ve como celular
+(sin moverse de lado ni scroll horizontal) y en ordenador se ajusta a la
+pantalla del ordenador. Trae selector **ES / EN** arriba, guardado en el
+navegador, que traduce el panel, las ventanas, los modulos, Archivos y las
+indicaciones. **Modulos activos** abre su ventana con todo lo que ya
+funciona y acciones reales (Panel, Web, Archivos, Estado, Ajustes);
+Jellyfin, Home Assistant e IA local siguen marcados proximamente.

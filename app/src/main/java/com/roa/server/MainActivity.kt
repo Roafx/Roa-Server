@@ -257,7 +257,7 @@ class MainActivity : Activity() {
             setOnClickListener { openTailscale() }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
         box.addView(TextView(this).apply {
-            text = t("Version actual: 2.1", "Current version: 2.1")
+            text = t("Version actual: 2.2", "Current version: 2.2")
             textSize = 13f; setPadding(0, 16, 0, 0)
         })
         AlertDialog.Builder(this)

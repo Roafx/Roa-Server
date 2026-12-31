@@ -169,3 +169,7 @@ actualizar encima sin perder clave ni archivos.
 En Archivos cada tarjeta muestra solo la miniatura y el nombre, sin botones ni menu.
 Al tocar la imagen, video, audio o archivo se abre el visor; dentro estan los
 controles de reproduccion y las acciones Descargar, Borrar y cerrar.
+
+## Logo fondo negro (v2.2)
+
+El emblema del dragon queda sobre fondo negro completo, sin esquinas blancas, en icono, app, panel y notificacion.

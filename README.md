@@ -60,3 +60,4 @@ O por GitHub Actions: el texto del workflow esta en `build.yml.txt`
 con la firma fija de Roa desde los secrets `KEYSTORE_BASE64` y
 `KEYSTORE_PASSWORD`, y publica el Release `v<versionCode>`. La clave de firma
 nunca vive en el repo.
+

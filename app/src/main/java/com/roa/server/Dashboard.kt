@@ -176,8 +176,6 @@ applyLang();
 <span class="go" data-t="open"></span>
 </button>
 
-<h2 data-t="modules"></h2>
-<div class="modgrid" id="mods"></div>
 
 <h2 id="archivos" data-t="files"></h2>
 <section class="card files">
@@ -212,7 +210,7 @@ const T={
  accessHelp:'Acceso y ayuda',fixedTitle:'Acceso fijo en tu ordenador',
  fixedDesc:'Toca para abrir las indicaciones paso a paso y entrar siempre sin escribir la dirección.',
  activeTitle:'Módulos activos',activeDesc:'Toca para ver todo lo que ya puedes usar y abrir cada cosa desde ahí.',
- open:'Abrir',modules:'Módulos',files:'Archivos',library:'Tu biblioteca',
+ open:'Abrir',files:'Archivos',library:'Tu biblioteca',
  libraryDesc:'Sube fotos, videos, audios y documentos. POKEHOME los guarda automáticamente en su carpeta.',
  choose:'Elegir archivo',upload:'SUBIR ARCHIVO',logout:'Cerrar sesión',back:'Volver',
  active:'activo',soon:'próximamente',activeSub:'Módulo activo',soonSub:'Módulo próximamente',
@@ -230,7 +228,7 @@ const T={
  accessHelp:'Access & help',fixedTitle:'Fixed access on your computer',
  fixedDesc:'Tap to open the step-by-step instructions and always get in without typing the address.',
  activeTitle:'Active modules',activeDesc:'Tap to see everything you can already use and open each thing from there.',
- open:'Open',modules:'Modules',files:'Files',library:'Your library',
+ open:'Open',files:'Files',library:'Your library',
  libraryDesc:'Upload photos, videos, audio and documents. POKEHOME saves them automatically in their folder.',
  choose:'Choose file',upload:'UPLOAD FILE',logout:'Log out',back:'Back',
  active:'active',soon:'coming soon',activeSub:'Active module',soonSub:'Coming soon module',
@@ -265,11 +263,6 @@ const mods=[
   en:['Local AI','A model running on the phone.','This module is still in preparation. When ready, it will run a small AI directly on the server phone.']}
 ];
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderMods(){
- document.getElementById('mods').innerHTML=mods.map((m,i)=>
-  '<button class="modcard" onclick="abrirModulo('+i+')"><b>'+esc(m[lang][0])+'</b><small>'+esc(m[lang][1])+'</small>'+
-  (m.on?'<span class="tag">'+t().active+'</span>':'<span class="tag soon">'+t().soon+'</span>')+'</button>').join('');
-}
 function abrirVentana(titulo,sub,html,acciones){
  winTitle.textContent=titulo;winSub.textContent=sub;winBody.innerHTML=html;
  winActions.innerHTML=(acciones||'')+'<button class="secondary" onclick="cerrarVentana()">'+t().back+'</button>';
@@ -312,9 +305,11 @@ function abrirActivos(){
   return '<div class="actrow"><div class="info"><b>'+esc(m[lang][0])+'</b><small>'+esc(m[lang][1])+'</small></div>'+
    '<button onclick="abrirModulo('+i+')">'+t().open+'</button></div>';
  }).join('');
- const soon=mods.filter(m=>!m.on).map(m=>
-  '<div class="actrow"><div class="info"><b>'+esc(m[lang][0])+'</b><small>'+esc(m[lang][1])+'</small></div>'+
-  '<span class="tag soon">'+t().soon+'</span></div>').join('');
+ const soon=mods.filter(m=>!m.on).map(m=>{
+  const i=mods.indexOf(m);
+  return '<div class="actrow"><div class="info"><b>'+esc(m[lang][0])+'</b><small>'+esc(m[lang][1])+'</small></div>'+
+   '<button onclick="abrirModulo('+i+')">'+t().open+'</button></div>';
+ }).join('');
  abrirVentana(t().activeTitle,
   es?'Todo esto ya funciona. Toca Abrir y úsalo de una vez.':'All of this already works. Tap Open and use it right away.',
   rows+'<h2>'+(es?'Próximamente':'Coming soon')+'</h2>'+soon);
@@ -419,7 +414,7 @@ async function borrar(i){
 function applyLang(){
  paintLangBtns();
  document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t()[el.dataset.t]||''});
- renderMods();pintar();pintarChosen();pintarEstado();
+ pintar();pintarChosen();pintarEstado();
  if(modal.classList.contains('open'))cerrarVentana();
 }
 applyLang();estado();archivos();setInterval(estado,5000);

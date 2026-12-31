@@ -8,6 +8,10 @@ import android.os.BatteryManager
 import android.os.StatFs
 import android.os.SystemClock
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.media.MediaMetadataRetriever
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -82,6 +86,14 @@ class HttpServer(private val ctx: Context, private val port: Int) {
             val method = parts[0]
             val rawPath = parts[1].substringBefore('?')
             val path = URLDecoder.decode(rawPath, "UTF-8")
+            val query = HashMap<String, String>()
+            parts[1].substringAfter('?', "").split('&').forEach { kv ->
+                if (kv.isNotEmpty()) {
+                    val i = kv.indexOf('=')
+                    if (i > 0) query[URLDecoder.decode(kv.substring(0, i), "UTF-8")] =
+                        URLDecoder.decode(kv.substring(i + 1), "UTF-8")
+                }
+            }
             val headers = HashMap<String, String>()
             for (l in lines.drop(1)) {
                 val i = l.indexOf(':')
@@ -105,7 +117,7 @@ class HttpServer(private val ctx: Context, private val port: Int) {
             val body = if (len > 0) readN(input, len) else ByteArray(0)
             if (len > 0 && body.size < len) return
             try {
-                route(method, path, headers, body, out)
+                route(method, path, query, headers, body, out)
             } catch (_: Exception) {
                 try { sendText(out, 500, "Error del servidor") } catch (_: Exception) {}
             }
@@ -146,8 +158,8 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         return sessions.contains(token)
     }
 
-    private fun route(method: String, path: String, headers: Map<String, String>,
-                      body: ByteArray, out: OutputStream) {
+    private fun route(method: String, path: String, query: Map<String, String>,
+                      headers: Map<String, String>, body: ByteArray, out: OutputStream) {
         when {
             path == "/login" && method == "POST" -> {
                 val form = String(body, Charsets.UTF_8)
@@ -175,14 +187,15 @@ class HttpServer(private val ctx: Context, private val port: Int) {
             path == "/apple-touch-icon.png" || path == "/icon-192.png" ||
                 path == "/icon-512.png" ->
                 sendBytes(out, 200, "image/png", iconPng(), null)
-            path.startsWith("/site") -> serveSite(path, out)
+            path.startsWith("/site") -> serveSite(path, headers, method == "HEAD", out)
             !authed(headers) -> sendHtml(out, 200, Dashboard.login(null))
             path == "/" -> sendHtml(out, 200, Dashboard.panel())
             path == "/api/status" -> sendJson(out, statusJson())
             path == "/api/files" -> sendJson(out, filesJson())
             path == "/api/upload" && method == "POST" -> upload(body, out)
             path == "/api/delete" && method == "POST" -> delete(body, out)
-            path == "/api/download" -> download(headers, out)
+            path == "/api/download" -> download(headers, method == "HEAD", out)
+            path == "/api/preview" -> preview(query, headers, method == "HEAD", out)
             else -> sendText(out, 404, "No encontrado")
         }
     }
@@ -277,16 +290,110 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         }
     }
 
-    private fun download(headers: Map<String, String>, out: OutputStream) {
+    private fun download(headers: Map<String, String>, headOnly: Boolean, out: OutputStream) {
         // El nombre viene en el header X-Roa-File para no pelear con la query.
         val rel = headers["x-roa-file"] ?: ""
         val f = archivoSeguro(rel)
         if (f == null || !f.isFile) { sendText(out, 404, "No encontrado"); return }
         sendFile(out, mime(f.name), f,
-            "Content-Disposition: attachment; filename=\"${f.name}\"")
+            "Content-Disposition: attachment; filename=\"${f.name}\"", headers, headOnly)
     }
 
-    private fun serveSite(path: String, out: OutputStream) {
+    // Vista previa inline (galeria tipo Drive). Solo tras login: esta ruta
+    // queda despues del chequeo authed() en route(). thumb=1 devuelve una
+    // miniatura JPEG liviana pa' la lista; sin thumb va el archivo entero
+    // inline, con Range pa' que video/audio se puedan adelantar.
+    private fun preview(query: Map<String, String>, headers: Map<String, String>,
+                        headOnly: Boolean, out: OutputStream) {
+        val rel = query["f"] ?: ""
+        val f = archivoSeguro(rel)
+        if (f == null || !f.isFile) { sendText(out, 404, "No encontrado"); return }
+        if (query["thumb"] == "1") {
+            val t = thumbnail(rel, f)
+            if (t != null) {
+                sendBytes(out, 200, "image/jpeg", t,
+                    "Content-Disposition: inline; filename=\"thumb.jpg\"\r\n" +
+                    "Cache-Control: private, max-age=3600")
+                return
+            }
+        }
+        sendFile(out, mime(f.name), f,
+            "Content-Disposition: inline; filename=\"${f.name}\"", headers, headOnly)
+    }
+
+    private val thumbCache = ConcurrentHashMap<String, ByteArray>()
+    private fun thumbnail(rel: String, f: File): ByteArray? {
+        val key = "$rel|${f.length()}|${f.lastModified()}"
+        thumbCache[key]?.let { return it }
+        val ext = f.name.substringAfterLast('.', "").lowercase()
+        val bmp: Bitmap? = try {
+            when (categoria(f.name)) {
+                "Imagenes" -> decodeScaled(f, 480)?.let { rotateExif(f, it) }
+                "Videos" -> videoFrame(f)
+                else -> null
+            }
+        } catch (_: Exception) { null }
+        if (bmp == null) return null
+        val bytes = ByteArrayOutputStream().also {
+            bmp.compress(Bitmap.CompressFormat.JPEG, 80, it)
+        }.toByteArray()
+        if (thumbCache.size > 80) thumbCache.clear()
+        thumbCache[key] = bytes
+        return bytes
+    }
+
+    private fun decodeScaled(f: File, maxSide: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val bmp = BitmapFactory.decodeFile(f.path, opts) ?: return null
+        val side = maxOf(bmp.width, bmp.height)
+        if (side <= maxSide) return bmp
+        val scale = maxSide.toFloat() / side
+        return Bitmap.createScaledBitmap(bmp,
+            maxOf(1, (bmp.width * scale).toInt()),
+            maxOf(1, (bmp.height * scale).toInt()), true)
+    }
+
+    private fun rotateExif(f: File, bmp: Bitmap): Bitmap {
+        val deg = try {
+            when (ExifInterface(f.path).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        } catch (_: Exception) { 0f }
+        if (deg == 0f) return bmp
+        val m = Matrix().apply { postRotate(deg) }
+        return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+    }
+
+    private fun videoFrame(f: File): Bitmap? {
+        val r = MediaMetadataRetriever()
+        return try {
+            r.setDataSource(f.path)
+            val frame = r.getFrameAtTime(1_000_000,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: r.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            if (frame == null) null else {
+                val side = maxOf(frame.width, frame.height)
+                if (side <= 480) frame else {
+                    val scale = 480f / side
+                    Bitmap.createScaledBitmap(frame,
+                        maxOf(1, (frame.width * scale).toInt()),
+                        maxOf(1, (frame.height * scale).toInt()), true)
+                }
+            }
+        } catch (_: Exception) { null } finally { try { r.release() } catch (_: Exception) {} }
+    }
+
+    private fun serveSite(path: String, headers: Map<String, String>,
+                          headOnly: Boolean, out: OutputStream) {
         val www = File(ctx.filesDir, "www").apply { mkdirs() }
         var rel = path.removePrefix("/site").trimStart('/')
         if (rel.isEmpty()) rel = "index.html"
@@ -295,7 +402,7 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         if (!f.canonicalPath.startsWith(www.canonicalPath) || !f.isFile) {
             sendText(out, 404, "No encontrado"); return
         }
-        sendFile(out, mime(f.name), f, null)
+        sendFile(out, mime(f.name), f, null, headers, headOnly)
     }
 
     private fun mime(name: String) = when (name.substringAfterLast('.', "").lowercase()) {
@@ -303,8 +410,16 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         "js" -> "application/javascript"; "json" -> "application/json"
         "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"
         "gif" -> "image/gif"; "svg" -> "image/svg+xml"; "webp" -> "image/webp"
-        "mp4" -> "video/mp4"; "mp3" -> "audio/mpeg"; "pdf" -> "application/pdf"
-        "txt" -> "text/plain; charset=utf-8"; else -> "application/octet-stream"
+        "bmp" -> "image/bmp"; "heic" -> "image/heic"; "heif" -> "image/heif"
+        "avif" -> "image/avif"
+        "mp4", "m4v" -> "video/mp4"; "mov" -> "video/quicktime"
+        "webm" -> "video/webm"; "mkv" -> "video/x-matroska"
+        "avi" -> "video/x-msvideo"; "3gp" -> "video/3gpp"
+        "mp3" -> "audio/mpeg"; "wav" -> "audio/wav"; "m4a" -> "audio/mp4"
+        "aac" -> "audio/aac"; "ogg", "opus" -> "audio/ogg"; "flac" -> "audio/flac"
+        "pdf" -> "application/pdf"
+        "txt", "md", "csv", "log" -> "text/plain; charset=utf-8"
+        else -> "application/octet-stream"
     }
 
     @Volatile private var logoCache: ByteArray? = null
@@ -332,15 +447,71 @@ class HttpServer(private val ctx: Context, private val port: Int) {
         return bytes
     }
 
-    // Descarga en streaming: un video grande no se carga entero en RAM.
-    private fun sendFile(out: OutputStream, type: String, f: File, extra: String?) {
-        val head = StringBuilder("HTTP/1.1 200 OK\r\n")
-            .append("Content-Type: $type\r\nContent-Length: ${f.length()}\r\n")
-            .append("Cache-Control: no-store\r\nConnection: close\r\n")
+    // Streaming con Range: video/audio se adelantan sin bajar el archivo
+    // entero, y un video grande no se carga en RAM.
+    private fun sendFile(out: OutputStream, type: String, f: File, extra: String?,
+                         headers: Map<String, String> = emptyMap(),
+                         headOnly: Boolean = false) {
+        val total = f.length()
+        val etag = "\"${f.lastModified()}-$total\""
+        if (headers["if-none-match"] == etag) {
+            out.write(("HTTP/1.1 304 Not Modified\r\nETag: $etag\r\n" +
+                "Cache-Control: private, max-age=3600\r\n" +
+                "Content-Length: 0\r\nConnection: close\r\n\r\n").toByteArray())
+            return
+        }
+        var start = 0L; var end = total - 1; var partial = false
+        val range = headers["range"]?.trim()
+        if (range != null && range.startsWith("bytes=") && total > 0) {
+            val spec = range.substring(6).substringBefore(',').trim()
+            val dash = spec.indexOf('-')
+            if (dash >= 0) {
+                val a = spec.substring(0, dash).trim()
+                val b = spec.substring(dash + 1).trim()
+                when {
+                    a.isEmpty() && b.isNotEmpty() -> {
+                        val n = b.toLongOrNull() ?: -1
+                        if (n > 0) { start = maxOf(0, total - n); partial = true }
+                    }
+                    a.isNotEmpty() -> {
+                        val s0 = a.toLongOrNull() ?: -1
+                        val e0 = if (b.isEmpty()) total - 1 else (b.toLongOrNull() ?: -1)
+                        if (s0 in 0 until total && e0 >= s0) {
+                            start = s0; end = minOf(e0, total - 1); partial = true
+                        } else {
+                            out.write(("HTTP/1.1 416 Range Not Satisfiable\r\n" +
+                                "Content-Range: bytes */$total\r\nContent-Length: 0\r\n" +
+                                "Connection: close\r\n\r\n").toByteArray())
+                            return
+                        }
+                    }
+                }
+            }
+        }
+        val len = if (total == 0L) 0 else end - start + 1
+        val head = StringBuilder(
+            if (partial) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
+            .append("Content-Type: $type\r\nContent-Length: $len\r\n")
+            .append("Accept-Ranges: bytes\r\nETag: $etag\r\n")
+            .append("Cache-Control: private, max-age=3600\r\nConnection: close\r\n")
+        if (partial) head.append("Content-Range: bytes $start-$end/$total\r\n")
         if (extra != null) head.append(extra).append("\r\n")
         head.append("\r\n")
         out.write(head.toString().toByteArray())
-        f.inputStream().use { it.copyTo(out, 65536) }
+        if (headOnly || len == 0L) return
+        f.inputStream().use { input ->
+            var skipped = 0L
+            while (skipped < start) {
+                val n = input.skip(start - skipped)
+                if (n <= 0) { if (input.read() == -1) break; skipped++ } else skipped += n
+            }
+            val buf = ByteArray(65536); var left = len
+            while (left > 0) {
+                val r = input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                if (r == -1) break
+                out.write(buf, 0, r); left -= r
+            }
+        }
     }
 
     private fun sendHtml(out: OutputStream, code: Int, html: String) =
@@ -358,7 +529,9 @@ class HttpServer(private val ctx: Context, private val port: Int) {
     private fun sendBytes(out: OutputStream, code: Int, type: String,
                           data: ByteArray, extra: String?) {
         val reason = when (code) {
-            200 -> "OK"; 401 -> "Unauthorized"; 413 -> "Payload Too Large"
+            200 -> "OK"; 206 -> "Partial Content"; 304 -> "Not Modified"
+            401 -> "Unauthorized"; 413 -> "Payload Too Large"
+            416 -> "Range Not Satisfiable"
             500 -> "Internal Server Error"; else -> "Not Found"
         }
         val head = StringBuilder("HTTP/1.1 $code $reason\r\n")

@@ -145,3 +145,13 @@ Nada de buscar links a mano.
 ## Principal limpia (v1.8)
 
 La página principal ya no duplica la lista de módulos: Panel, Web, Archivos, Estado, Ajustes, Jellyfin, Home Assistant e IA local activos viven dentro de la ventana **Módulos activos** y los conectores por venir (Jellyfin, Home Assistant, IA local) dentro de **Conexiones a futuro**, cada uno con su ventana. La principal deja solo casillas cerradas: estado en vivo, Acceso fijo en tu ordenador, Módulos activos, Conexiones a futuro y la biblioteca de Archivos; nada de módulos abiertos/regados.
+
+
+## Galeria de archivos (v1.9)
+
+Archivos ahora se ve como Drive: miniaturas reales de imagenes y videos en
+una galeria responsive, y al tocar un archivo se abre el visor en ventana
+completa sin salir del panel: imagen grande, video con controles (con
+Range, pa' adelantarlo), audio con reproductor y vista previa de PDF/texto
+si el navegador lo permite. La vista previa va por `/api/preview`, solo
+despues de entrar con la clave; la descarga sigue siendo descarga.

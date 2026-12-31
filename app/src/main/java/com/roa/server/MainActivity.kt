@@ -113,8 +113,12 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val run = Prefs.isRunning(this)
-        status.text = if (run) "● ${t("CORRIENDO", "RUNNING")}\nhttp://${Prefs.localIp()}:${Prefs.PORT}"
-                      else "○ ${t("APAGADO", "OFF")}"
+        status.text = if (run) {
+            val ts = Prefs.tailscaleIp()
+            val remote = if (ts != null)
+                "\n${t("Remoto", "Remote")}: http://$ts:${Prefs.PORT}" else ""
+            "● ${t("CORRIENDO", "RUNNING")}\nhttp://${Prefs.localIp()}:${Prefs.PORT}$remote"
+        } else "○ ${t("APAGADO", "OFF")}"
         toggle.text = if (run) t("APAGAR SERVIDOR", "STOP SERVER")
                       else t("PRENDER SERVIDOR", "START SERVER")
     }
@@ -150,8 +154,48 @@ class MainActivity : Activity() {
             text = t("BUSCAR ACTUALIZACION", "CHECK FOR UPDATE")
             setOnClickListener { checkUpdate() }
         }, LinearLayout.LayoutParams(-1, -2))
+        box.addView(label(t("Acceso remoto (desde cualquier lugar)",
+                            "Remote access (from anywhere)")))
         box.addView(TextView(this).apply {
-            text = t("Version actual: 1.1", "Current version: 1.1")
+            text = t("Con Tailscale (gratis) entras a tu servidor desde cualquier " +
+                     "parte del mundo, sin abrir puertos a internet. Pasos: " +
+                     "1) Instala Tailscale en este telefono y en tu iPhone o Mac. " +
+                     "2) Entra con la misma cuenta en los dos. " +
+                     "3) Prende Tailscale en los dos y deja este telefono con internet. " +
+                     "4) Abre tu direccion remota en el navegador y pon la clave del panel.",
+                     "With Tailscale (free) you reach your server from anywhere " +
+                     "in the world, without opening ports to the internet. Steps: " +
+                     "1) Install Tailscale on this phone and on your iPhone or Mac. " +
+                     "2) Sign in with the same account on both. " +
+                     "3) Turn Tailscale on on both and keep this phone online. " +
+                     "4) Open your remote address in the browser and enter the panel password.")
+            textSize = 14f; setPadding(0, 0, 0, 8)
+        })
+        val remoteAddr = TextView(this).apply {
+            textSize = 15f; setPadding(0, 8, 0, 8)
+        }
+        fun showRemote() {
+            val ts = Prefs.tailscaleIp()
+            remoteAddr.text = if (ts != null)
+                t("Tu direccion remota: ", "Your remote address: ") +
+                    "http://$ts:${Prefs.PORT}"
+            else t("Direccion remota aun no detectada. Prende Tailscale en este " +
+                   "telefono y vuelve a tocar el boton.",
+                   "Remote address not detected yet. Turn Tailscale on on this " +
+                   "phone and tap the button again.")
+        }
+        showRemote()
+        box.addView(remoteAddr)
+        box.addView(Button(this).apply {
+            text = t("VER MI DIRECCION REMOTA", "SHOW MY REMOTE ADDRESS")
+            setOnClickListener { showRemote(); refresh() }
+        }, LinearLayout.LayoutParams(-1, -2))
+        box.addView(Button(this).apply {
+            text = t("ABRIR / INSTALAR TAILSCALE", "OPEN / INSTALL TAILSCALE")
+            setOnClickListener { openTailscale() }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
+        box.addView(TextView(this).apply {
+            text = t("Version actual: 1.2", "Current version: 1.2")
             textSize = 13f; setPadding(0, 16, 0, 0)
         })
         AlertDialog.Builder(this)
@@ -159,6 +203,22 @@ class MainActivity : Activity() {
             .setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton(t("Cerrar", "Close"), null)
             .show()
+    }
+
+    private fun openTailscale() {
+        val launch = packageManager.getLaunchIntentForPackage("com.tailscale.ipn")
+        if (launch != null) { startActivity(launch); return }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=com.tailscale.ipn")))
+        } catch (e: Exception) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=com.tailscale.ipn")))
+            } catch (e2: Exception) {
+                toast(t("No se pudo abrir la tienda", "Could not open the store"))
+            }
+        }
     }
 
     private fun checkUpdate() {

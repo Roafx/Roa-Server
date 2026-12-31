@@ -35,11 +35,36 @@ Pa' que Android no duerma el servidor: en Ajustes del telefono, busca la app
 Roa Server y quitala del ahorro de bateria (en Samsung: "Apps que nunca se
 suspenden" / Never sleeping apps).
 
+## Acceso remoto desde cualquier lugar (v1.2)
+
+Con **Tailscale** (gratis) entras a tu servidor desde cualquier parte del
+mundo, sin abrir puertos a internet. La conexion va cifrada entre tus
+aparatos; nadie mas ve tu panel.
+
+1. En el Note: abre Roa Server, toca el engranaje de Ajustes y dale
+   **ABRIR / INSTALAR TAILSCALE**. Instala Tailscale y entra con tu cuenta.
+2. En tu iPhone o Mac: instala Tailscale (App Store / tailscale.com) y
+   entra con **la misma cuenta**.
+3. Prende Tailscale en los dos aparatos y deja el Note con internet
+   (Wi-Fi o datos) y el servidor prendido.
+4. En Ajustes de Roa Server dale **VER MI DIRECCION REMOTA**: sale algo
+   como `http://100.x.x.x:8800`. Esa tambien aparece en la pantalla
+   principal como "Remoto:" cuando el servidor corre.
+5. Abre esa direccion en el navegador del iPhone o la Mac, desde donde
+   sea, y entra con la clave del panel. Tienes acceso a todo lo que
+   metas en el servidor: panel, archivos y tu pagina en `/site/`.
+
+Si la direccion remota no se detecta: confirma que Tailscale esta
+prendido en el Note y vuelve a tocar **VER MI DIRECCION REMOTA**.
+
 ## Seguridad, claro y sin cuento
 
 - El panel va por **HTTP local sin cifrar**. Usalo solo en tu Wi-Fi de confianza.
 - **Nunca abras el puerto 8800 a internet** desde el router.
-- Pa' entrar desde fuera de casa: Tailscale o Cloudflare Tunnel, no puertos abiertos.
+- Pa' entrar desde fuera de casa: Tailscale (arriba), no puertos abiertos.
+  Con Tailscale el trafico viaja cifrado entre tus aparatos y tu panel
+  nunca queda expuesto al internet publico. La clave del panel sigue
+  protegiendo la entrada aunque alguien tenga la direccion.
 - Telefono prendido 24/7 = calor y bateria trabajando. Dejalo ventilado,
   y si la bateria se hincha o se calienta feo, apagalo. Sin root, el control
   de carga depende de Samsung.

@@ -23,18 +23,36 @@ object Prefs {
     private fun hash(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
             .joinToString("") { "%02x".format(it) }
-    fun localIp(): String {
+    private fun ipv4s(): List<String> {
+        val out = mutableListOf<String>()
         try {
             val ifs = NetworkInterface.getNetworkInterfaces()
             while (ifs.hasMoreElements()) {
-                val addrs = ifs.nextElement().inetAddresses
+                val ni = ifs.nextElement()
+                if (!ni.isUp) continue
+                val addrs = ni.inetAddresses
                 while (addrs.hasMoreElements()) {
                     val a = addrs.nextElement()
-                    if (!a.isLoopbackAddress && a.hostAddress?.contains('.') == true)
-                        return a.hostAddress ?: "127.0.0.1"
+                    val h = a.hostAddress ?: continue
+                    if (!a.isLoopbackAddress && h.contains('.') && !h.contains(':'))
+                        out.add(h)
                 }
             }
         } catch (_: Exception) {}
-        return "127.0.0.1"
+        return out
+    }
+    // Tailscale asigna IPs del rango 100.64.0.0/10 (100.64.x - 100.127.x).
+    private fun isTailscale(ip: String): Boolean {
+        val p = ip.split(".")
+        if (p.size != 4) return false
+        val a = p[0].toIntOrNull() ?: return false
+        val b = p[1].toIntOrNull() ?: return false
+        return a == 100 && b in 64..127
+    }
+    fun tailscaleIp(): String? = ipv4s().firstOrNull { isTailscale(it) }
+    fun localIp(): String {
+        val ips = ipv4s()
+        // La direccion local es la del Wi-Fi, no la de Tailscale.
+        return ips.firstOrNull { !isTailscale(it) } ?: ips.firstOrNull() ?: "127.0.0.1"
     }
 }

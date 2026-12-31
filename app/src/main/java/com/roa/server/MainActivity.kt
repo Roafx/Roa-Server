@@ -181,29 +181,25 @@ class MainActivity : Activity() {
             text = t("BUSCAR ACTUALIZACION", "CHECK FOR UPDATE")
             setOnClickListener { checkUpdate() }
         }, LinearLayout.LayoutParams(-1, -2))
-        box.addView(label(t("Acceso remoto (desde cualquier lugar)",
-                            "Remote access (from anywhere)")))
+        box.addView(label(t("Como entrar desde cualquier lugar",
+                            "How to get in from anywhere")))
         box.addView(TextView(this).apply {
-            text = t("Con Tailscale (gratis) entras a tu servidor desde cualquier " +
-                     "parte del mundo, sin abrir puertos a internet. Pasos: " +
-                     "1) Instala Tailscale en este telefono y en tu iPhone o Mac. " +
-                     "2) Entra con la misma cuenta en los dos. " +
-                     "3) Prende Tailscale en los dos y deja este telefono con internet. " +
-                     "4) Abre tu direccion remota en el navegador y pon la clave del panel. " +
-                     "Esa direccion de Tailscale NO cambia, aunque cambie la del Wi-Fi. " +
-                     "En tu iPhone, en Safari, toca Compartir > Agregar a pantalla de " +
-                     "inicio y dejala como icono POKEHOME: de ahi entras de un toque, " +
-                     "sin escribir IP.",
-                     "With Tailscale (free) you reach your server from anywhere " +
-                     "in the world, without opening ports to the internet. Steps: " +
-                     "1) Install Tailscale on this phone and on your iPhone or Mac. " +
-                     "2) Sign in with the same account on both. " +
-                     "3) Turn Tailscale on on both and keep this phone online. " +
-                     "4) Open your remote address in the browser and enter the panel password. " +
-                     "That Tailscale address does NOT change, even if the Wi-Fi one does. " +
-                     "On your iPhone, in Safari, tap Share > Add to Home Screen and keep " +
-                     "it as the POKEHOME icon: from then on one tap gets you in, " +
-                     "no typing an IP.")
+            text = t("1) Deja este telefono prendido, conectado a internet y con " +
+                     "POKEHOME corriendo. 2) En la misma Wi-Fi usa la direccion " +
+                     "local de la pantalla principal. 3) Fuera de casa, prende " +
+                     "Tailscale en este telefono y en tu iPhone o Mac, con la misma " +
+                     "cuenta, y abre la direccion remota de abajo. 4) Entra con la " +
+                     "clave que tu creaste. Esa direccion remota no cambia. En Safari " +
+                     "puedes tocar Compartir > Agregar a pantalla de inicio pa' crear " +
+                     "el icono POKEHOME. No compartas tu clave ni tu direccion.",
+                     "1) Keep this phone on, online and POKEHOME running. " +
+                     "2) On the same Wi-Fi, use the local address on the main screen. " +
+                     "3) Away from home, turn Tailscale on on this phone and your " +
+                     "iPhone or Mac, with the same account, and open the remote " +
+                     "address below. 4) Sign in with the password you created. " +
+                     "That remote address does not change. In Safari, tap Share > " +
+                     "Add to Home Screen to create the POKEHOME icon. Do not share " +
+                     "your password or address.")
             textSize = 14f; setPadding(0, 0, 0, 8)
         })
         val remoteAddr = TextView(this).apply {
@@ -243,7 +239,7 @@ class MainActivity : Activity() {
             setOnClickListener { openTailscale() }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
         box.addView(TextView(this).apply {
-            text = t("Version actual: 1.5", "Current version: 1.5")
+            text = t("Version actual: 1.6", "Current version: 1.6")
             textSize = 13f; setPadding(0, 16, 0, 0)
         })
         AlertDialog.Builder(this)

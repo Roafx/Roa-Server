@@ -33,6 +33,7 @@ a{color:#d4af37}
 .tab{background:#17171b;color:#ccc;border:1px solid #2a2a30}
 .tab.on{background:#d4af37;color:#000}
 .cat{color:#d4af37;font-size:12px}
+.guide{line-height:1.55}.guide ol{margin:0;padding-left:24px;color:#ddd}.guide li{margin:12px 0}.guide b{color:#fff}.guide .safe{margin:16px 0 0;padding:12px 14px;border:1px solid #6b5516;border-radius:12px;background:#211b08;color:#f3d98b}
 """
 
     private const val PWA_HEAD = """
@@ -93,20 +94,17 @@ ${if (error != null) "<p class=\"err\">$error</p>" else ""}
 <div class="card"><span>Corriendo</span><b id="up">-</b></div>
 </div>
 
-<h2>Acceso fijo en tu iPhone</h2>
-<div class="card">
-<p style="margin-top:0">La direccion del Wi-Fi puede cambiar, pero tu direccion
-remota de <b>Tailscale no cambia</b>. Guardala como icono y entras de un toque,
-sin escribir IP:</p>
-<ol style="color:#ccc;line-height:1.7;padding-left:22px">
-<li>Prende <b>Tailscale</b> en este telefono y en tu iPhone, con la misma cuenta.</li>
-<li>En Safari del iPhone abre <b>una sola vez</b> tu direccion remota
-(la que dice Remoto en la app, empieza en 100).</li>
-<li>Toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>.</li>
-<li>Dejale el nombre <b>POKEHOME</b> y toca <b>Agregar</b>.</li>
+<h2>Cómo usar POKEHOME</h2>
+<div class="card guide">
+<ol>
+<li><b>Deja el servidor listo.</b> Mantén el teléfono servidor prendido y conectado a internet. Abre <b>POKEHOME</b> y toca <b>PRENDER SERVIDOR</b>.</li>
+<li><b>Entra con tu clave.</b> Usa la clave que tú creaste en la app del teléfono servidor.</li>
+<li><b>Elige la dirección correcta.</b> En la misma Wi-Fi usa la dirección <b>local</b>. Fuera de casa usa la dirección <b>remota</b>, con <b>Tailscale</b> prendido en ambos aparatos y la misma cuenta.</li>
+<li><b>Sube tus archivos.</b> En <b>Archivos</b> puedes subir fotos, videos y documentos. POKEHOME los organiza solo en sus carpetas.</li>
+<li><b>Descarga o borra.</b> Busca el archivo por su carpeta y toca <b>Bajar</b> para guardarlo o <b>Borrar</b> para quitarlo del servidor.</li>
+<li><b>Crea el icono en tu iPhone.</b> Abre POKEHOME en Safari, toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>. Así entras de un toque.</li>
 </ol>
-<p style="color:#999;margin-bottom:0">De ahi en adelante tocas el icono POKEHOME
-en tu iPhone, pones tu clave y entras desde cualquier parte.</p>
+<p class="safe"><b>Seguridad:</b> no compartas tu clave ni tu dirección con nadie.</p>
 </div>
 
 <h2>Modulos</h2>

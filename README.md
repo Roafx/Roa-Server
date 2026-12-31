@@ -116,3 +116,12 @@ en el icono, la pantalla principal y el panel web. El paquete Android y el
 repo de actualizaciones siguen siendo los mismos de siempre a proposito:
 asi la v1.5 se instala encima de la version anterior sin perder la clave
 del panel ni los archivos.
+
+## Guia de uso (v1.6)
+
+El panel ahora trae una guia clara **Como usar POKEHOME**: dejar el
+telefono servidor prendido y conectado, encender el servidor, entrar con
+la clave creada por el usuario, usar la direccion local en la misma Wi-Fi
+o la remota con Tailscale fuera de casa, subir archivos que se organizan
+en carpetas, descargarlos o borrarlos, crear el icono en el iPhone y no
+compartir la clave ni la direccion.

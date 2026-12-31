@@ -428,9 +428,9 @@ class MainActivity : Activity() {
         val url = latestApkUrl ?: run { checkUpdate(manual = true); return }
         if (updateDownloading) return
         updateDownloading = true
-        lateinit var dialog: AlertDialog
-        lateinit var bar: ProgressBar
-        lateinit var label: TextView
+        var dialog: AlertDialog? = null
+        var bar: ProgressBar? = null
+        var label: TextView? = null
         runOnUiThread {
             bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
                 .apply { max = 100; isIndeterminate = true }
@@ -473,9 +473,9 @@ class MainActivity : Activity() {
                                 if (total > 0) {
                                     val pct = (done * 100 / total).toInt()
                                     runOnUiThread {
-                                        bar.isIndeterminate = false
-                                        bar.progress = pct
-                                        label.text = t(
+                                        bar?.isIndeterminate = false
+                                        bar?.progress = pct
+                                        label?.text = t(
                                             "Descargando actualizacion v$latestVersion... $pct%",
                                             "Downloading update v$latestVersion... $pct%")
                                     }
@@ -494,7 +494,7 @@ class MainActivity : Activity() {
                 }
             }
             updateDownloading = false
-            runOnUiThread { if (::dialog.isInitialized) dialog.dismiss() }
+            runOnUiThread { dialog?.dismiss() }
             if (ok) {
                 setUpdateStatus(t("Descarga lista. Abriendo el instalador...",
                                   "Download ready. Opening the installer..."))

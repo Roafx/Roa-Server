@@ -14,6 +14,10 @@ object Prefs {
         val h = sp(c).getString("pass_hash", null) ?: return false
         return MessageDigest.isEqual(h.toByteArray(), hash(pass).toByteArray())
     }
+    fun setTheme(c: Context, v: Int) = sp(c).edit().putInt("theme", v).apply()
+    fun theme(c: Context) = sp(c).getInt("theme", 0)
+    fun setLang(c: Context, v: String) = sp(c).edit().putString("lang", v).apply()
+    fun lang(c: Context) = sp(c).getString("lang", "es") ?: "es"
     fun setRunning(c: Context, v: Boolean) = sp(c).edit().putBoolean("running", v).apply()
     fun isRunning(c: Context) = sp(c).getBoolean("running", false)
     private fun hash(s: String): String =

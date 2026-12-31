@@ -1,65 +1,96 @@
 package com.roa.server
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var toggle: Button
+    private val en get() = Prefs.lang(this) == "en"
+    private fun t(es: String, enS: String) = if (en) enS else es
+
+    private data class Theme(val bg: Int, val accent: Int, val text: Int,
+                             val sub: Int, val onAccent: Int)
+    private fun theme(): Theme = when (Prefs.theme(this)) {
+        1 -> Theme(Color.parseColor("#050B1A"), Color.parseColor("#00C2FF"),
+                   Color.WHITE, Color.parseColor("#9FB8D8"), Color.BLACK)
+        2 -> Theme(Color.parseColor("#F5F1E8"), Color.parseColor("#B8860B"),
+                   Color.parseColor("#1A1A1A"), Color.parseColor("#555555"), Color.WHITE)
+        else -> Theme(Color.parseColor("#0E0E10"), Color.parseColor("#D4AF37"),
+                      Color.WHITE, Color.LTGRAY, Color.BLACK)
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        val gold = Color.parseColor("#D4AF37")
+        val th = theme()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0E0E10"))
-            setPadding(64, 96, 64, 64)
+            setBackgroundColor(th.bg)
+            setPadding(64, 64, 64, 64)
             gravity = Gravity.CENTER_HORIZONTAL
         }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END
+        }
+        top.addView(Button(this).apply {
+            text = "⚙"; textSize = 24f
+            setTextColor(th.accent); setBackgroundColor(Color.TRANSPARENT)
+            contentDescription = t("Ajustes", "Settings")
+            setOnClickListener { showSettings() }
+        })
+        root.addView(top, LinearLayout.LayoutParams(-1, -2))
         root.addView(TextView(this).apply {
-            text = "ROA SERVER"; textSize = 34f; setTextColor(gold)
+            text = "ROA SERVER"; textSize = 34f; setTextColor(th.accent)
             gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
-            text = "Tu servidor personal"; textSize = 16f
-            setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
+            text = t("Tu servidor personal", "Your personal server"); textSize = 16f
+            setTextColor(th.sub); gravity = Gravity.CENTER
             setPadding(0, 8, 0, 48)
         })
         status = TextView(this).apply {
-            textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            textSize = 17f; setTextColor(th.text); gravity = Gravity.CENTER
             setPadding(0, 0, 0, 32)
         }
         root.addView(status)
         val pass = EditText(this).apply {
-            hint = "Clave del panel"
-            setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+            hint = t("Clave del panel", "Panel password")
+            setHintTextColor(Color.GRAY); setTextColor(th.text)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         root.addView(pass, LinearLayout.LayoutParams(-1, -2))
         root.addView(Button(this).apply {
-            text = "GUARDAR CLAVE"; setTextColor(Color.BLACK); setBackgroundColor(gold)
+            text = t("GUARDAR CLAVE", "SAVE PASSWORD")
+            setTextColor(th.onAccent); setBackgroundColor(th.accent)
             setOnClickListener {
                 val p = pass.text.toString()
-                if (p.length < 4) toast("Clave muy corta, minimo 4")
+                if (p.length < 4) toast(t("Clave muy corta, minimo 4", "Password too short, min 4"))
                 else { Prefs.setPassword(this@MainActivity, p); pass.text.clear()
-                    toast("Clave guardada"); refresh() }
+                    toast(t("Clave guardada", "Password saved")); refresh() }
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 })
         toggle = Button(this).apply {
-            textSize = 18f; setTextColor(Color.BLACK); setBackgroundColor(gold)
+            textSize = 18f; setTextColor(th.onAccent); setBackgroundColor(th.accent)
             setOnClickListener {
                 if (Prefs.isRunning(this@MainActivity)) {
                     startService(Intent(this@MainActivity, ServerService::class.java)
                         .setAction(ServerService.ACTION_STOP))
                 } else {
                     if (!Prefs.hasPassword(this@MainActivity)) {
-                        toast("Primero pon tu clave"); return@setOnClickListener
+                        toast(t("Primero pon tu clave", "Set your password first"))
+                        return@setOnClickListener
                     }
                     val i = Intent(this@MainActivity, ServerService::class.java)
                     if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
@@ -69,21 +100,123 @@ class MainActivity : Activity() {
         }
         root.addView(toggle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 40 })
         root.addView(TextView(this).apply {
-            text = "Abre la direccion en el navegador de tu Mac o iPhone, en el mismo Wi-Fi."
-            textSize = 14f; setTextColor(Color.GRAY); gravity = Gravity.CENTER
+            text = t("Abre la direccion en el navegador de tu Mac o iPhone, en el mismo Wi-Fi.",
+                     "Open the address in your Mac or iPhone browser, on the same Wi-Fi.")
+            textSize = 14f; setTextColor(th.sub); gravity = Gravity.CENTER
             setPadding(0, 32, 0, 0)
         })
         setContentView(root)
         refresh()
     }
 
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() { super.onResume(); if (::status.isInitialized) refresh() }
 
     private fun refresh() {
         val run = Prefs.isRunning(this)
-        status.text = if (run) "● CORRIENDO\nhttp://${Prefs.localIp()}:${Prefs.PORT}"
-                      else "○ APAGADO"
-        toggle.text = if (run) "APAGAR SERVIDOR" else "PRENDER SERVIDOR"
+        status.text = if (run) "● ${t("CORRIENDO", "RUNNING")}\nhttp://${Prefs.localIp()}:${Prefs.PORT}"
+                      else "○ ${t("APAGADO", "OFF")}"
+        toggle.text = if (run) t("APAGAR SERVIDOR", "STOP SERVER")
+                      else t("PRENDER SERVIDOR", "START SERVER")
     }
-    private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_SHORT).show()
+    private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_LONG).show()
+
+    private fun showSettings() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(48, 32, 48, 16)
+        }
+        fun label(s: String) = TextView(this).apply {
+            text = s; textSize = 16f; setPadding(0, 24, 0, 8)
+        }
+        fun choice(s: String, sel: Boolean, fn: () -> Unit) = Button(this).apply {
+            text = (if (sel) "● " else "○ ") + s
+            setOnClickListener { fn() }
+        }
+        box.addView(label(t("Tema", "Theme")))
+        val names = listOf(t("Negro / Dorado", "Black / Gold"),
+                           t("Azul neon", "Neon blue"),
+                           t("Claro", "Light"))
+        names.forEachIndexed { i, n ->
+            box.addView(choice(n, Prefs.theme(this) == i) {
+                Prefs.setTheme(this, i); recreate()
+            }, LinearLayout.LayoutParams(-1, -2))
+        }
+        box.addView(label(t("Idioma", "Language")))
+        box.addView(choice("Español", !en) { Prefs.setLang(this, "es"); recreate() },
+            LinearLayout.LayoutParams(-1, -2))
+        box.addView(choice("English", en) { Prefs.setLang(this, "en"); recreate() },
+            LinearLayout.LayoutParams(-1, -2))
+        box.addView(label(t("Actualizacion", "Update")))
+        box.addView(Button(this).apply {
+            text = t("BUSCAR ACTUALIZACION", "CHECK FOR UPDATE")
+            setOnClickListener { checkUpdate() }
+        }, LinearLayout.LayoutParams(-1, -2))
+        box.addView(TextView(this).apply {
+            text = t("Version actual: 1.1", "Current version: 1.1")
+            textSize = 13f; setPadding(0, 16, 0, 0)
+        })
+        AlertDialog.Builder(this)
+            .setTitle("⚙ " + t("Ajustes", "Settings"))
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton(t("Cerrar", "Close"), null)
+            .show()
+    }
+
+    private fun checkUpdate() {
+        toast(t("Buscando actualizacion...", "Checking for update..."))
+        Thread {
+            try {
+                val conn = URL("https://api.github.com/repos/Roafx/Roa-Server/releases/latest")
+                    .openConnection() as HttpURLConnection
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.setRequestProperty("User-Agent", "RoaServer")
+                conn.connectTimeout = 15000; conn.readTimeout = 15000
+                val body = conn.inputStream.bufferedReader().readText()
+                val tag = Regex("\"tag_name\"\\s*:\\s*\"v(\\d+)\"")
+                    .find(body)?.groupValues?.get(1)?.toIntOrNull() ?: -1
+                val current = packageManager.getPackageInfo(packageName, 0).versionCode
+                if (tag <= current) {
+                    runOnUiThread { toast(t("Ya tienes la ultima version",
+                                            "You're up to date")) }
+                    return@Thread
+                }
+                val url = Regex("\"browser_download_url\"\\s*:\\s*\"([^\"]*roa-server\\.apk)\"")
+                    .find(body)?.groupValues?.get(1)
+                    ?: throw Exception("sin apk")
+                runOnUiThread { toast(t("Descargando actualizacion...",
+                                        "Downloading update...")) }
+                val out = File(cacheDir, "roa-server.apk")
+                val dl = URL(url).openConnection() as HttpURLConnection
+                dl.setRequestProperty("User-Agent", "RoaServer")
+                dl.connectTimeout = 15000; dl.readTimeout = 60000
+                dl.inputStream.use { input ->
+                    out.outputStream().use { input.copyTo(it) }
+                }
+                runOnUiThread { installApk() }
+            } catch (e: Exception) {
+                runOnUiThread { toast(t("No se pudo buscar la actualizacion",
+                                        "Could not check for update")) }
+            }
+        }.start()
+    }
+
+    private fun installApk() {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 &&
+                !packageManager.canRequestPackageInstalls()) {
+                toast(t("Permite instalar apps de Roa Server y busca otra vez",
+                        "Allow installs from Roa Server and check again"))
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")))
+                return
+            }
+            val uri = Uri.parse("content://com.roa.server.fileprovider/roa-server.apk")
+            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                         Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (e: Exception) {
+            toast(t("No se pudo abrir el instalador", "Could not open installer"))
+        }
+    }
 }

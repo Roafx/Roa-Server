@@ -155,3 +155,10 @@ completa sin salir del panel: imagen grande, video con controles (con
 Range, pa' adelantarlo), audio con reproductor y vista previa de PDF/texto
 si el navegador lo permite. La vista previa va por `/api/preview`, solo
 despues de entrar con la clave; la descarga sigue siendo descarga.
+
+## Logo dragon original (v2.0)
+
+Nuevo logo POKEHOME aprobado: dragon de fuego original (sin personajes de
+terceros) con casa-servidor, en el icono de la app, pantalla principal,
+login/panel, iconos PWA/Apple y notificacion. Mismo paquete y repo, pa'
+actualizar encima sin perder clave ni archivos.

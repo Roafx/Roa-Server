@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.*
 import java.io.File
+import android.graphics.BitmapFactory
+import android.util.Base64
 
 class ServerService : Service() {
     companion object {
@@ -86,6 +88,11 @@ class ServerService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, ch)
                 else Notification.Builder(this)
+        try {
+            val b64 = assets.open("pokehome-logo.b64").bufferedReader().readText()
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { b.setLargeIcon(it) }
+        } catch (_: Exception) {}
         return b.setContentTitle("POKEHOME corriendo")
             .setContentText("http://${Prefs.localIp()}:${Prefs.PORT}")
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
